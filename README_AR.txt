@@ -1,6 +1,17 @@
-KashKool v74 — Themed Page Transitions, Signature Motion, Signature Colours
+KashKool v75 — The Stronger Crossing & The Signature Places
 
 محتويات التحديث:
+- assets/css/kashkool-v75.css: انتقال أعمق (أشعة خلف الستار + ومضة بلون الثيم + موجة صدمية من وسط الشاشة + تراجع المحتوى)، وزمن ومنحنى خاص لكل ثيم، وأربعة أماكن مميزة لكل ثيم (المؤقّت، علامة الترويسة، خط التبويب النشط، زر الاختصار) في 16 ثيمًا.
+- assets/js/36-v75-signature-places.js: يحقن علامة الترويسة، ويزين ستار الانتقال بطبقات FX، ويضبط حالة العبور على الجذر.
+- index.html: التطبيق الرئيسي بإصدار v75 مع ربط الطبقات الجديدة.
+- kashkool-sw.js: ذاكرة العمل دون اتصال باسم kashkool-shell-v75 مع الملفات الجديدة.
+- package.json: النسخة 75.0.0.
+
+الثيمات السرّية (لم تُمَسّ):
+- fire و anime و manga: لا زخرفة في الترويسة، ولا أشعة ولا ومضة ولا موجة، ولا تراجع في المحتوى أثناء العبور.
+- حمايتها مكتوبة صراحةً داخل kashkool-v75.css بقواعد استثناء، لا بالغياب.
+
+ما جاء من v74:
 - assets/css/kashkool-v74.css: انتقال بين الصفحات لكل ثيم — 19 ستارًا مختلفًا بلون هوية كل ثيم.
 - assets/js/35-v74-page-transitions.js: محرّك الانتقال (غطاء الستار ← تبديل الصفحة ← كشف الستار).
 - assets/css/kashkool-v72.css: توقيع حركي كامل لكل ثيم (دخول، تمرير، ضغط، تبويب، ترويسة) للثيمات الستة الناقصة: frost, rose, golden, metro, blueprint, swiss.
@@ -11,7 +22,7 @@ KashKool v74 — Themed Page Transitions, Signature Motion, Signature Colours
 - kashkool-sw.js: ذاكرة العمل دون اتصال باسم kashkool-shell-v74 مع الملفات الجديدة.
 - package.json: النسخة 74.0.0.
 
-ألوان الهوية الجديدة:
+ألوان الهوية (من v73، كما هي):
 - classic #a8791f / school #b2472e / football #4fae6a / galaxy #8b7cff / cyber #31f2c2
 - nature #5b8a51 / academia #a7753e / ocean #2e9fb8 / sunset #ffad5b / mono #232326
 - frost #4a7a93 / rose #9c5a4c / golden #f4a900 / metro #1677d2 / blueprint #55d6ff
