@@ -1,0 +1,474 @@
+/* ================================================================
+   KASHKOOL v76 — THE PAINTED WORLDS
+
+   The application already knows how to move. What it did not know
+   is how to move like something was *made*.
+
+   This layer gives every theme a hand. Not a skin — a hand. A brush
+   that drags, an ink that soaks, a sheet that tears along its own
+   fibre instead of along a straight line.
+
+   FOUR THINGS HAPPEN HERE
+
+   1. THE GRAIN
+      A sheet of paper has a surface. The whole application is now
+      laid on one: a fine fibre, tinted by the theme, so that no two
+      worlds feel equally flat.
+
+   2. THE INK PERSONALITY
+      Every theme carries its own handwriting: how far a card lifts
+      when it is touched, how much it tilts, how it squashes under
+      a finger, how its brush stroke leans. Sixteen signatures, one
+      set of rules. The values live in --kk-lift, --kk-tilt,
+      --kk-squash and --kk-brush-lean.
+
+   3. THE BRUSH CROSSING
+      The curtain that carries the page from one screen to the next
+      is no longer a flat wash. A painted band, torn along its own
+      fibre, sweeps down through it and back up again. The tear is
+      not the same in any two themes — it is drawn from the theme's
+      own name, so it is stable, and it is different every time.
+
+   4. THE TIER
+      The application asks the device what it can do. A machine that
+      can hold sixty frames a second gets the full painting. A
+      machine that cannot gets less paint, not a broken one — the
+      motion stays smooth, the surfaces lose their shimmer, and
+      nothing is ever dropped mid-stride.
+
+   The three secret worlds — Skybreaker, The Lost Chapter and
+   Emberfire — keep their own everything. No rule in this file
+   reaches them.
+   ================================================================ */
+
+/* ------------------------------------------------------------------
+   1. THE GRAIN
+   A static texture, so it costs nothing to look at.
+   ------------------------------------------------------------------ */
+.kk-v76-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  pointer-events: none;
+  opacity: 0.055;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.86' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+  background-size: 220px 220px;
+  will-change: opacity;
+}
+
+/* The grain takes the colour of the world it lies on. */
+html[data-store-theme='school'] .kk-v76-grain,
+html[data-store-theme='classic'] .kk-v76-grain {
+  opacity: 0.075;
+  mix-blend-mode: multiply;
+}
+html[data-store-theme='cyber'] .kk-v76-grain,
+html[data-store-theme='galaxy'] .kk-v76-grain {
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+}
+html[data-store-theme='ocean'] .kk-v76-grain {
+  opacity: 0.045;
+}
+html[data-store-theme='mono'] .kk-v76-grain {
+  opacity: 0.03;
+  mix-blend-mode: multiply;
+}
+html[data-store-theme='swiss'] .kk-v76-grain {
+  opacity: 0.028;
+  mix-blend-mode: multiply;
+}
+html[data-store-theme='rose'] .kk-v76-grain {
+  opacity: 0.06;
+  mix-blend-mode: multiply;
+}
+html[data-store-theme='frost'] .kk-v76-grain {
+  opacity: 0.05;
+  mix-blend-mode: soft-light;
+}
+
+/* ------------------------------------------------------------------
+   2. THE INK PERSONALITY
+   One set of rules, sixteen signatures. The motion is written with
+   the separate translate / rotate / scale properties so that it
+   adds to whatever the theme has already asked for instead of
+   replacing it.
+   ------------------------------------------------------------------ */
+:root {
+  --kk-lift: -2px;
+  --kk-tilt: 0deg;
+  --kk-squash-x: 1.02;
+  --kk-squash-y: 0.98;
+  --kk-brush-lean: -1.4deg;
+  --kk-brush-height: 54%;
+  --kk-brush-tone: 88%;
+}
+
+html[data-store-theme='classic'] {
+  --kk-lift: -2px;
+  --kk-tilt: -0.22deg;
+  --kk-brush-lean: -1.1deg;
+  --kk-brush-height: 56%;
+}
+html[data-store-theme='school'] {
+  --kk-lift: -1px;
+  --kk-tilt: 0deg;
+  --kk-brush-lean: 0deg;
+  --kk-brush-height: 58%;
+  --kk-brush-tone: 82%;
+}
+html[data-store-theme='football'] {
+  --kk-lift: -3px;
+  --kk-tilt: 0.3deg;
+  --kk-brush-lean: 2.2deg;
+  --kk-brush-height: 50%;
+  --kk-brush-tone: 94%;
+}
+html[data-store-theme='galaxy'] {
+  --kk-lift: -4px;
+  --kk-tilt: -0.35deg;
+  --kk-brush-lean: -3deg;
+  --kk-brush-height: 62%;
+}
+html[data-store-theme='cyber'] {
+  --kk-lift: -1px;
+  --kk-tilt: 0deg;
+  --kk-squash-x: 1.04;
+  --kk-squash-y: 0.96;
+  --kk-brush-lean: 0deg;
+  --kk-brush-height: 46%;
+  --kk-brush-tone: 100%;
+}
+html[data-store-theme='nature'] {
+  --kk-lift: -3px;
+  --kk-tilt: 0.4deg;
+  --kk-brush-lean: 2.6deg;
+  --kk-brush-height: 58%;
+}
+html[data-store-theme='academia'] {
+  --kk-lift: -2px;
+  --kk-tilt: -0.15deg;
+  --kk-brush-lean: -0.7deg;
+  --kk-brush-height: 54%;
+  --kk-brush-tone: 86%;
+}
+html[data-store-theme='ocean'] {
+  --kk-lift: -3px;
+  --kk-tilt: 0.25deg;
+  --kk-brush-lean: 1.8deg;
+  --kk-brush-height: 60%;
+}
+html[data-store-theme='sunset'] {
+  --kk-lift: -4px;
+  --kk-tilt: -0.3deg;
+  --kk-brush-lean: -2.4deg;
+  --kk-brush-height: 56%;
+}
+html[data-store-theme='mono'] {
+  --kk-lift: -1px;
+  --kk-tilt: 0deg;
+  --kk-squash-x: 1.03;
+  --kk-squash-y: 0.97;
+  --kk-brush-lean: 0deg;
+  --kk-brush-height: 50%;
+  --kk-brush-tone: 92%;
+}
+html[data-store-theme='frost'] {
+  --kk-lift: -2px;
+  --kk-tilt: 0.18deg;
+  --kk-brush-lean: 1.2deg;
+  --kk-brush-height: 52%;
+  --kk-brush-tone: 78%;
+}
+html[data-store-theme='rose'] {
+  --kk-lift: -3px;
+  --kk-tilt: -0.4deg;
+  --kk-brush-lean: -2.8deg;
+  --kk-brush-height: 58%;
+}
+html[data-store-theme='golden'] {
+  --kk-lift: -3px;
+  --kk-tilt: 0.2deg;
+  --kk-brush-lean: 1.6deg;
+  --kk-brush-height: 55%;
+}
+html[data-store-theme='metro'] {
+  --kk-lift: -2px;
+  --kk-tilt: 0deg;
+  --kk-brush-lean: 0.4deg;
+  --kk-brush-height: 48%;
+  --kk-brush-tone: 96%;
+}
+html[data-store-theme='blueprint'] {
+  --kk-lift: -1px;
+  --kk-tilt: -0.12deg;
+  --kk-brush-lean: -0.5deg;
+  --kk-brush-height: 52%;
+  --kk-brush-tone: 90%;
+}
+html[data-store-theme='swiss'] {
+  --kk-lift: -2px;
+  --kk-tilt: 0deg;
+  --kk-brush-lean: 0deg;
+  --kk-brush-height: 50%;
+  --kk-brush-tone: 100%;
+}
+
+/* ------------------------------------------------------------------
+   3. THE HAND
+   The card that lifts, the line that is brushed under it, and the
+   finger that presses it down.
+   ------------------------------------------------------------------ */
+.kk-v76-lift {
+  transition:
+    translate 0.26s var(--kk-page-ease, cubic-bezier(0.3, 0.74, 0.2, 1)),
+    rotate 0.26s var(--kk-page-ease, cubic-bezier(0.3, 0.74, 0.2, 1)),
+    scale 0.16s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.kk-v76-lift:hover {
+  translate: 0 var(--kk-lift, -2px);
+  rotate: var(--kk-tilt, 0deg);
+}
+.kk-v76-lift:active {
+  scale: var(--kk-squash-x, 1.02) var(--kk-squash-y, 0.98);
+}
+
+/* The brushed line under a card that is being pointed at. It is
+   drawn from the left in the writing direction of the page. */
+.kk-v76-brush {
+  position: relative;
+}
+.kk-v76-brush::after {
+  content: '';
+  position: absolute;
+  inset-inline: 12%;
+  inset-block-end: -7px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--kk-signature, currentColor);
+  opacity: 0;
+  transform: scaleX(0.2);
+  transform-origin: var(--kk-brush-origin, left center);
+  clip-path: polygon(
+    0% 38%,
+    12% 12%,
+    31% 46%,
+    48% 8%,
+    67% 40%,
+    84% 18%,
+    100% 44%,
+    100% 62%,
+    82% 86%,
+    63% 60%,
+    44% 92%,
+    26% 62%,
+    10% 88%,
+    0% 66%
+  );
+  transition:
+    opacity 0.24s ease,
+    transform 0.34s var(--kk-page-ease, cubic-bezier(0.3, 0.74, 0.2, 1));
+  pointer-events: none;
+}
+.kk-v76-brush:hover::after,
+.kk-v76-brush:focus-within::after {
+  opacity: 0.5;
+  transform: scaleX(1);
+}
+/* In a right-to-left page the brush is pulled from the other side. */
+html[dir='rtl'] .kk-v76-brush::after {
+  --kk-brush-origin: right center;
+}
+
+/* ------------------------------------------------------------------
+   4. THE BRUSH CROSSING
+   A band of paint, torn along its own fibre, that sweeps down
+   through the curtain and back up out of it.
+   ------------------------------------------------------------------ */
+.kk-page-transition__paint {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: var(--kk-brush-height, 54%);
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--kk-signature) calc(var(--kk-brush-tone, 88%) * 0.45), transparent) 0%,
+      color-mix(in srgb, var(--kk-signature) calc(var(--kk-brush-tone, 88%) * 0.8), transparent) 46%,
+      color-mix(in srgb, var(--margin) 42%, transparent) 100%
+    );
+  clip-path: var(--kk-brush-shape, polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%));
+  transform: translate3d(0, -130%, 0) rotate(var(--kk-brush-lean, -1.4deg));
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+.kk-page-transition__paint.is-reveal {
+  animation: kk76-paint-out var(--kk-page-reveal, 0.34s) var(--kk-page-ease, ease-out) both;
+}
+.kk-page-transition.is-cover ~ .kk-page-transition__paint {
+  animation: kk76-paint-in var(--kk-page-cover, 0.24s) var(--kk-page-ease, ease-out) both;
+}
+
+@keyframes kk76-paint-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -130%, 0) rotate(var(--kk-brush-lean, -1.4deg));
+  }
+  45% {
+    opacity: 0.82;
+  }
+  100% {
+    opacity: 0.38;
+    transform: translate3d(0, 0, 0) rotate(calc(var(--kk-brush-lean, -1.4deg) * 0.35));
+  }
+}
+@keyframes kk76-paint-out {
+  0% {
+    opacity: 0.38;
+    transform: translate3d(0, 0, 0) rotate(calc(var(--kk-brush-lean, -1.4deg) * 0.35));
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 130%, 0) rotate(var(--kk-brush-lean, -1.4deg));
+  }
+}
+
+/* The wet edge: a thin line of brighter ink along the tear. */
+.kk-page-transition__paint::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 2px;
+  background: color-mix(in srgb, var(--kk-signature) 92%, #fff 8%);
+  opacity: 0.55;
+}
+
+/* ------------------------------------------------------------------
+   5. THE TIER
+   The device is asked what it can do. The answer decides how much
+   paint is used, never whether the application works.
+   ------------------------------------------------------------------ */
+html[data-kk-motion-tier='performance'] .kk-v76-grain {
+  opacity: 0.03;
+}
+html[data-kk-motion-tier='ultra'] .kk-v76-grain {
+  display: none;
+}
+html[data-kk-motion-tier='performance'] .kk-page-transition__paint {
+  display: none;
+}
+html[data-kk-motion-tier='ultra'] .kk-page-transition__paint {
+  display: none;
+}
+html[data-kk-motion-tier='performance'] .kk-v76-brush::after {
+  transition: none;
+}
+html[data-kk-motion-tier='ultra'] .kk-v76-brush::after {
+  display: none;
+}
+html[data-kk-motion-tier='performance'] .kk-v76-lift {
+  transition: none;
+}
+html[data-kk-motion-tier='ultra'] .kk-v76-lift {
+  transition: none;
+}
+
+/* The reading of the machine, in the settings card. */
+.kk-v76-liveperf {
+  display: block;
+  margin-top: 8px;
+  font-size: 0.86em;
+  color: var(--ink-faint, #7a8091);
+  letter-spacing: 0.01em;
+}
+.kk-v76-liveperf b {
+  color: var(--kk-signature, currentColor);
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------------
+   6. THE MOTION GATE
+   The same switch the rest of the application obeys. When the
+   movement is turned off, the surfaces stay and the movement goes.
+   ------------------------------------------------------------------ */
+body.reduce-motion .kk-v76-grain {
+  display: none;
+}
+body.reduce-motion .kk-v76-lift,
+body.motion-ultra .kk-v76-lift {
+  transition: none !important;
+}
+body.reduce-motion .kk-v76-lift:hover,
+body.reduce-motion .kk-v76-lift:active,
+body.motion-ultra .kk-v76-lift:hover,
+body.motion-ultra .kk-v76-lift:active {
+  translate: none !important;
+  rotate: none !important;
+  scale: none !important;
+}
+body.reduce-motion .kk-v76-brush::after,
+body.motion-ultra .kk-v76-brush::after {
+  opacity: 0 !important;
+  transform: none !important;
+}
+body.reduce-motion .kk-page-transition__paint,
+body.motion-ultra .kk-page-transition__paint {
+  display: none !important;
+}
+
+/* ------------------------------------------------------------------
+   8. THE THREE THAT KEEP THEIR OWN WORLD
+   Emberfire, Skybreaker and The Lost Chapter are not part of this
+   release. They keep the surface they had, the brush they had and
+   the movement they had. These rules are written as an explicit wall
+   rather than as an omission, so that nothing can leak in later.
+   ------------------------------------------------------------------ */
+html[data-store-theme='fire'] .kk-v76-grain,
+html[data-store-theme='anime'] .kk-v76-grain,
+html[data-store-theme='manga'] .kk-v76-grain {
+  display: none !important;
+}
+html[data-store-theme='fire'] .kk-v76-lift,
+html[data-store-theme='anime'] .kk-v76-lift,
+html[data-store-theme='manga'] .kk-v76-lift {
+  transition: none !important;
+}
+html[data-store-theme='fire'] .kk-v76-lift:hover,
+html[data-store-theme='fire'] .kk-v76-lift:active,
+html[data-store-theme='anime'] .kk-v76-lift:hover,
+html[data-store-theme='anime'] .kk-v76-lift:active,
+html[data-store-theme='manga'] .kk-v76-lift:hover,
+html[data-store-theme='manga'] .kk-v76-lift:active {
+  translate: none !important;
+  rotate: none !important;
+  scale: none !important;
+}
+html[data-store-theme='fire'] .kk-v76-brush::after,
+html[data-store-theme='anime'] .kk-v76-brush::after,
+html[data-store-theme='manga'] .kk-v76-brush::after {
+  display: none !important;
+}
+html[data-store-theme='fire'] .kk-page-transition__paint,
+html[data-store-theme='anime'] .kk-page-transition__paint,
+html[data-store-theme='manga'] .kk-page-transition__paint {
+  display: none !important;
+}
+
+/* ------------------------------------------------------------------
+   9. PHONES
+   ------------------------------------------------------------------ */
+@media (max-width: 760px) {
+  .kk-v76-grain {
+    opacity: 0.045;
+  }
+  .kk-v76-brush::after {
+    inset-inline: 18%;
+    height: 2px;
+  }
+  .kk-v76-lift:hover {
+    translate: 0 -1px;
+  }
+}
