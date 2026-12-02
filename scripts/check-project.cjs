@@ -60,6 +60,8 @@ const localReferences = [
 for (const match of localReferences) {
   const ref = match[1];
   if (/^(?:https?:|data:|mailto:|#)/i.test(ref)) continue;
+  // Allow Vercel platform paths (analytics, speed insights, etc.)
+  if (ref.startsWith('/_vercel/')) continue;
   const target = path.resolve(root, ref);
   if (!target.startsWith(root + path.sep) && target !== root) {
     fail(`HTML reference escapes project folder: ${ref}`);
