@@ -66,7 +66,12 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   const request = event.request;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  const url = new URL(request.url);
+  
+  // Allow Vercel Analytics requests to pass through without caching
+  if (url.pathname.startsWith('/_vercel/')) return;
+  
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   event.respondWith(fetch(request).then(response => {
     if (response && response.ok) {
       const copy = response.clone();
