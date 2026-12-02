@@ -1301,5 +1301,18 @@ service cloud.firestore {
 <script src="./assets/js/38-v77-onboarding.js"></script>
 
   <script src="./assets/js/99-notifications.js"></script>
+
+  <!-- Vercel Speed Insights -->
+  <script type="module">
+    // Import and initialize Vercel Speed Insights
+    // Note: This is designed for web apps deployed on Vercel.
+    // For Electron apps, metrics collection requires Vercel deployment.
+    import { injectSpeedInsights } from './node_modules/@vercel/speed-insights/dist/index.mjs';
+    
+    // Only inject in production builds
+    if (typeof process === 'undefined' || process.env.NODE_ENV !== 'development') {
+      injectSpeedInsights();
+    }
+  </script>
 </body>
 </html>

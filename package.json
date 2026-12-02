@@ -52,5 +52,8 @@
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false
     }
+  },
+  "dependencies": {
+    "@vercel/speed-insights": "^2.1.1"
   }
 }
