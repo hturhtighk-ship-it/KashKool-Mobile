@@ -71,12 +71,16 @@ if (!rulesUnitTesting) {
     if (testEnv) await testEnv.cleanup();
   });
 
-  function records(uid) {
+  /* The signed in user and the owner of the path are two different
+     things. The first argument is who is making the request, the second
+     is whose collection is being touched — when they differ, the rules
+     have to refuse. */
+  function records(uid, ownerId) {
     return testEnv
       .authenticatedContext(uid)
       .firestore()
       .collection('kashkoolUsers')
-      .doc(uid)
+      .doc(ownerId || uid)
       .collection('records');
   }
 
@@ -100,15 +104,15 @@ if (!rulesUnitTesting) {
 
   test('a user cannot read the record of another user', async () => {
     await assertSucceeds(records('user-a').doc('kashkool.data.v1.user-a').set(manifest()));
-    await assertFails(records('user-b').doc('kashkool.data.v1.user-a').get());
+    await assertFails(records('user-b', 'user-a').doc('kashkool.data.v1.user-a').get());
   });
 
   test('a user cannot write into the collection of another user', async () => {
-    await assertFails(records('user-b').doc('kashkool.data.v1.user-a').set(manifest()));
+    await assertFails(records('user-b', 'user-a').doc('kashkool.data.v1.user-a').set(manifest()));
   });
 
   test('a user cannot list the records of another user', async () => {
-    await assertFails(records('user-b').collection('records').get());
+    await assertFails(records('user-b', 'user-a').get());
   });
 
   test('a record with a key outside the KashKool namespace is refused', async () => {
@@ -177,7 +181,7 @@ if (!rulesUnitTesting) {
 
   test('a user cannot delete the record of another user', async () => {
     await assertSucceeds(records('user-a').doc('kashkool.data.v1.user-a').set(manifest()));
-    await assertFails(records('user-b').doc('kashkool.data.v1.user-a').delete());
+    await assertFails(records('user-b', 'user-a').doc('kashkool.data.v1.user-a').delete());
   });
 
   test('no path outside the account records is open', async () => {
