@@ -13,6 +13,8 @@
     "perf": "node scripts/measure-assets.cjs",
     "perf:update": "node scripts/measure-assets.cjs --update",
     "rules:sync": "node scripts/sync-rules-in-app.cjs",
+    "web:build": "node scripts/collect-web-assets.cjs",
+    "deploy": "npm run web:build && npx --yes wrangler@4.171.0 deploy",
     "dist": "electron-builder --win nsis",
     "dist:win": "electron-builder --win nsis"
   },

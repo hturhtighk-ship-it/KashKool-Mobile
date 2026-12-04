@@ -15,10 +15,11 @@ KashKool v78 — Focus Intelligence, Sync Centre, Trust & The Advisor Mind
 - kashkool-sw.js: ذاكرة العمل kashkool-shell-v79 مع الملفات الجديدة، ومعالجة رسائل push والنقر على الإشعار.
 - index.html: ربط الطبقات الجديدة وبطاقتي التحليل والمزامنة، وشريط العقل المساعد، ونافذة الخطة.
 - assets/js/18-cloud-accounts-v1.js: حدث يحدّث مركز المزامنة عند كل تغيير في حالة المزامنة.
-- scripts/check-project.cjs: 23 فحصا حقيقيا (القواعد، ذاكرة العمل، المحركات الجديدة، ميزانية الأصول، وجود الاختبارات).
+- scripts/check-project.cjs: 26 فحصا حقيقيا (القواعد، ذاكرة العمل، المحركات الجديدة، ميزانية الأصول، حزمة النشر، وجود الاختبارات).
 - scripts/measure-assets.cjs و scripts/asset-budget.json: قياس أحجام الأصول وميزانية 15% تمنع النمو الصامت.
 - scripts/sync-rules-in-app.cjs: يولّد القواعد المعروضة داخل التطبيق من firestore.rules حتى لا ينسخ أحد قواعد قديمة.
 - scripts/serve.cjs: خادم محلي صغير لتجربة التطبيق في المتصفح.
+- wrangler.toml و scripts/collect-web-assets.cjs: إعداد نشر Cloudflare — حزمة web/ (الصفحة و service worker و manifest وكل assets/) تُبنى بـ npm run web:build ثم تُرفع بـ npm run deploy.
 - tests/unit/*.test.cjs: 52 اختبارا على منطق التركيز والجدولة والمزامنة والعقل المساعد، تعمل على Node المدمج بلا أي تثبيت.
 - tests/firestore-rules.test.cjs: 15 حالة اختبار لقواعد Firestore على المحاكي (تحتاج Java، وتعمل في CI).
 - .github/workflows/checks.yml: عمليتان في CI — الفحوصات والاختبارات، ثم اختبارات القواعد على المحاكي.

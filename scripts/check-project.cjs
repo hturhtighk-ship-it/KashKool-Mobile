@@ -223,6 +223,32 @@ if (serviceWorker.includes("addEventListener('push'") &&
   fail('The service worker must handle push messages and notification clicks');
 }
 
+/* --- cloud publishing -------------------------------------------------- */
+const wranglerToml = read('wrangler.toml');
+if (wranglerToml.includes('name = "kashkool"') &&
+    wranglerToml.includes('compatibility_date') &&
+    /\[assets\][\s\S]*?directory\s*=\s*"\.\/web"/.test(wranglerToml)) {
+  pass('The Cloudflare worker publishes the web folder as static assets');
+} else {
+  fail('wrangler.toml must publish the web folder as static assets');
+}
+
+if (packageJson.scripts?.['web:build'] === 'node scripts/collect-web-assets.cjs' &&
+    /wrangler@[0-9]/.test(packageJson.scripts?.deploy || '')) {
+  pass('The publish scripts build the web folder and pin a wrangler version');
+} else {
+  fail('package.json must expose a web:build script and a pinned deploy script');
+}
+
+const webBundle = spawnSync(process.execPath, [path.join(root, 'scripts', 'collect-web-assets.cjs')], {
+  encoding: 'utf8',
+});
+if (webBundle.status === 0) {
+  pass('The publishable web bundle builds cleanly');
+} else {
+  fail(`The web bundle did not build: ${webBundle.stderr || webBundle.stdout}`);
+}
+
 /* --- asset budget ------------------------------------------------------ */
 const measure = require(path.join(root, 'scripts', 'measure-assets.cjs'));
 const measurement = measure.measure();
