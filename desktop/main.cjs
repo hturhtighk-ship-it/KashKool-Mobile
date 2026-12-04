@@ -30,6 +30,7 @@ let mainWindow = null;
 let tray = null;
 let localServer = null;
 let isQuitting = false;
+let reminderTimer = null;
 
 app.setAppUserModelId('com.kashkool.study');
 
@@ -318,6 +319,30 @@ ipcMain.handle('kashkool:notification', (event, message = {}) => {
   return true;
 });
 
+/* A reminder owned by the main process. The page hands over the delay and
+   the message, and the notification fires even when the window is hidden in
+   the tray and the renderer is not painting. */
+ipcMain.handle('kashkool:schedule-reminder', (event, delay, message = {}) => {
+  if (!isTrustedSender(event)) return false;
+  if (reminderTimer) {
+    clearTimeout(reminderTimer);
+    reminderTimer = null;
+  }
+  const ms = Math.max(500, Math.min(Number(delay) || 0, 6 * 60 * 60 * 1000));
+  if (!Number.isFinite(ms) || ms <= 0) return false;
+  if (!Notification.isSupported()) return false;
+
+  const title = String(message.title || 'KashKool').slice(0, 100);
+  const body = String(message.body || '').slice(0, 400);
+  reminderTimer = setTimeout(() => {
+    reminderTimer = null;
+    const notice = new Notification({ title, body, icon: ICON_PNG, silent: false });
+    notice.on('click', showWindow);
+    notice.show();
+  }, ms);
+  return true;
+});
+
 ipcMain.handle('kashkool:get-startup', (event) => {
   if (!isTrustedSender(event)) return false;
   return Boolean(app.getLoginItemSettings().openAtLogin);
@@ -358,6 +383,10 @@ if (!hasSingleInstance) {
 app.on('activate', showWindow);
 app.on('before-quit', () => {
   isQuitting = true;
+  if (reminderTimer) {
+    clearTimeout(reminderTimer);
+    reminderTimer = null;
+  }
   if (localServer) {
     localServer.close();
     localServer = null;
