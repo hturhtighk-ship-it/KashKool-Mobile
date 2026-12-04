@@ -46,6 +46,7 @@
      whoever opens KashKool for the first time. -->
 <link rel="stylesheet" href="./assets/css/kashkool-v77.css">
 <link rel="stylesheet" href="./assets/css/kashkool-v78.css">
+<link rel="stylesheet" href="./assets/css/kashkool-advisor.css">
 
 
 
@@ -231,6 +232,14 @@
           <span id="pulseText"></span><b class="pulseClock" id="pulseClock"></b>
         </div>
       </div>
+      <article class="kk-advisor-today" id="kkAdvisorToday" aria-live="polite">
+        <div class="kk-advisor-today__copy">
+          <span class="kk-advisor-today__eyebrow" id="kkAdvisorTodayEyebrow">العقل المساعد</span>
+          <b id="kkAdvisorTodayTitle">—</b>
+          <span id="kkAdvisorTodayText"></span>
+        </div>
+        <button class="ghost" type="button" id="kkAdvisorTodayBtn">عرض الخطة</button>
+      </article>
       <div class="cols">
         <div>
           <div class="block">
@@ -746,6 +755,18 @@
           <div class="kk-sync-grid" id="kkFocusStats"></div>
           <div class="kk-focus-days" id="kkFocusDays"></div>
         </article>
+        <article class="settingCard wide" id="kk-advisor-card">
+          <h4 id="kk-advisor-title">العقل المساعد</h4>
+          <p id="kk-advisor-desc">ينظّم مواعيدك، يقارن الأهمية، ويقترح خطة واضحة لليوم. كل اقتراح ومعاه سبب ظاهر، ومفيش أي ذكاء اصطناعي خارجي.</p>
+          <div class="kk-sync-grid" id="kkAdvisorCells"></div>
+          <div class="kk-advisor-advice" id="kkAdvisorAdvice"></div>
+          <div class="settingRow"><div><strong id="kk-advisor-capacity-label">ساعات المذاكرة في اليوم</strong><small id="kk-advisor-capacity-desc">الوقت المتاح للعقل المساعد وهو يرتّب الجدول.</small></div><input type="number" id="kkAdvisorCapacity" min="1" max="12" step="1" value="4"></div>
+          <div class="settingActions">
+            <button class="primary" type="button" id="kkAdvisorPlanBtn">خطة النهارده</button>
+            <button class="ghost" type="button" id="kkAdvisorRefresh">تحديث</button>
+          </div>
+          <p class="kk-recovery-note" id="kkAdvisorNote"></p>
+        </article>
         <article class="settingCard wide" id="kk-sync-center-card">
           <h4 id="kk-sync-center-title">مركز المزامنة</h4>
           <p id="kk-sync-center-desc">حالة الاتصال، آخر مزامنة، البيانات التي تنتظر الرفع، والتعارضات التي تحتاج قرارك.</p>
@@ -1231,6 +1252,26 @@ service cloud.firestore {
   </form>
 </dialog>
 
+<dialog id="dlgAdvisor">
+  <div class="dlg__head">
+    <h3 id="kkAdvisorDlgTitle">خطة النهارده</h3>
+    <button class="dlgClose" type="button" data-close aria-label="Close">×</button>
+  </div>
+  <div class="dlg__body">
+    <div class="kk-advisor-dayRow">
+      <label for="kkAdvisorDay" id="kkAdvisorDayLabel">يوم الخطة</label>
+      <select id="kkAdvisorDay"></select>
+    </div>
+    <div class="kk-advisor-plan" id="kkAdvisorPlan"></div>
+    <div class="kk-advisor-advice" id="kkAdvisorDlgAdvice"></div>
+    <p class="kk-recovery-note" id="kkAdvisorDlgNote"></p>
+  </div>
+  <div class="dlg__foot">
+    <button class="primary" type="button" id="kkAdvisorApply">طبّق الخطة على الجدول</button>
+    <button class="ghost" type="button" data-close>إغلاق</button>
+  </div>
+</dialog>
+
 <script src="./assets/js/01-app-core.js"></script>
 <script src="./assets/js/02-motion-v2-js.js"></script>
 <script src="./assets/js/03-motion-v3-js.js"></script>
@@ -1430,6 +1471,7 @@ service cloud.firestore {
   <script src="./assets/js/39-v78-focus-intelligence.js"></script>
 <script src="./assets/js/40-v78-reminder-scheduler.js"></script>
 <script src="./assets/js/41-v78-sync-center.js"></script>
+<script src="./assets/js/42-v78-advisor.js"></script>
 <script src="./assets/js/99-notifications.js"></script>
 </body>
 </html>
