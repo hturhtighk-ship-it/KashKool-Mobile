@@ -1,0 +1,222 @@
+/* ================================================================
+   KASHKOOL — THE ADVISOR MIND
+
+   The surfaces of the advisor:
+
+     1. the strip above today's schedule,
+     2. the card in the settings,
+     3. the plan dialog with the timeline of the day.
+
+   The paper, the ink and the line are the ones the rest of the
+   application uses, and every measurement is written with logical
+   properties so the card reads correctly from the right in Arabic
+   and from the left in English.
+   ================================================================ */
+
+/* ------------------------------------------------------------------
+   1. THE STRIP ABOVE TODAY'S SCHEDULE
+   One line: the first priority, and the reason behind it.
+   ------------------------------------------------------------------ */
+.kk-advisor-today {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--kk-signature, var(--mark));
+  border-radius: 14px;
+  background: var(--paper);
+}
+.kk-advisor-today__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.kk-advisor-today__eyebrow {
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-faint);
+}
+.kk-advisor-today__copy b {
+  font-size: 0.94rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.kk-advisor-today__copy span:last-child {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+/* ------------------------------------------------------------------
+   2. THE ADVICE LIST
+   One row per note, with a small mark that shows how serious it is.
+   ------------------------------------------------------------------ */
+.kk-advisor-advice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0;
+}
+.kk-advisor-advice__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.kk-advisor-advice__row[data-severity='high'] {
+  border-inline-start-color: #c0392b;
+}
+.kk-advisor-advice__row[data-severity='mid'] {
+  border-inline-start-color: #d68910;
+}
+.kk-advisor-advice__row[data-severity='low'] {
+  border-inline-start-color: var(--kk-signature, var(--mark));
+}
+.kk-advisor-advice__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.kk-advisor-advice__text b {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.kk-advisor-advice__text span {
+  font-size: 0.79rem;
+  color: var(--ink-soft);
+  line-height: 1.7;
+}
+.kk-advisor-advice__text small {
+  font-size: 0.73rem;
+  color: var(--ink-faint);
+}
+
+/* ------------------------------------------------------------------
+   3. THE PLAN
+   The timeline of the day: the fixed hours and the study rounds.
+   ------------------------------------------------------------------ */
+.kk-advisor-dayRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.kk-advisor-dayRow label {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+.kk-advisor-dayRow select {
+  flex: 1;
+  max-width: 18rem;
+}
+.kk-advisor-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.kk-advisor-block {
+  display: grid;
+  grid-template-columns: 7.2rem 1fr;
+  align-items: start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.kk-advisor-block[data-kind='study'] {
+  border-inline-start: 3px solid var(--kk-signature, var(--mark));
+}
+.kk-advisor-block[data-kind='exam'] {
+  border-inline-start: 3px solid #c0392b;
+}
+.kk-advisor-block__time {
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+.kk-advisor-block__body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.kk-advisor-block__body b {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.kk-advisor-block__subject {
+  font-size: 0.75rem;
+  color: var(--ink-faint);
+}
+.kk-advisor-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 3px;
+}
+.kk-advisor-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper-soft, var(--paper));
+  font-size: 0.71rem;
+  font-style: normal;
+  color: var(--ink-soft);
+}
+.kk-advisor-part,
+.kk-advisor-score {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kk-signature, var(--mark)) 16%, transparent);
+  font-size: 0.71rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.kk-advisor-deferred {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+}
+.kk-advisor-deferred b {
+  font-size: 0.8rem;
+  color: var(--ink);
+}
+.kk-advisor-deferred span {
+  font-size: 0.76rem;
+  color: var(--ink-faint);
+}
+
+/* ------------------------------------------------------------------
+   4. SMALL SCREENS
+   The timeline folds so the hour stays readable.
+   ------------------------------------------------------------------ */
+@media (max-width: 520px) {
+  .kk-advisor-block {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .kk-advisor-today {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
