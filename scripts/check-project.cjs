@@ -227,10 +227,11 @@ if (serviceWorker.includes("addEventListener('push'") &&
 const wranglerToml = read('wrangler.toml');
 if (wranglerToml.includes('name = "kashkool"') &&
     wranglerToml.includes('compatibility_date') &&
+    /previews\s*=\s*\{\s*\}|^\[previews\]/m.test(wranglerToml) &&
     /\[assets\][\s\S]*?directory\s*=\s*"\.\/web"/.test(wranglerToml)) {
-  pass('The Cloudflare worker publishes the web folder as static assets');
+  pass('The Cloudflare worker publishes the web folder as static assets and can build previews');
 } else {
-  fail('wrangler.toml must publish the web folder as static assets');
+  fail('wrangler.toml must publish the web folder as static assets and carry a previews block');
 }
 
 if (packageJson.scripts?.['web:build'] === 'node scripts/collect-web-assets.cjs' &&

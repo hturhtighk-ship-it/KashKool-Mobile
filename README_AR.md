@@ -423,7 +423,7 @@
 
 الموقع الحيّ هو Worker على Cloudflare يقدّم التطبيق كملفات ثابتة فقط:
 
-- `wrangler.toml` — اسم الـ worker (`kashkool`)، تاريخ التوافق، ومجلد النشر `./web`.
+- `wrangler.toml` — اسم الـ worker (`kashkool`)، تاريخ التوافق، كتلة `previews` الفارغة (بدونها يرفض `npx wrangler preview` أن يعمل)، ومجلد النشر `./web`.
 - `scripts/collect-web-assets.cjs` (`npm run web:build`) — يجمع `index.html` و`kashkool-sw.js` و`kashkool.webmanifest` وكل مجلد `assets/` في `web/`، ويتأكد أن كل ملف يcachedه service worker موجود فعلًا داخل الحزمة. المجلد `web/` مُتجاهَل في git، فهو ناتج بناء لا مصدر.
 - `npm run deploy` — يبني الحزمة ثم يرفعها بـ wrangler المثبَّت بإصدار محدّد.
 
@@ -432,7 +432,8 @@
 | الحقل | القيمة |
 | --- | --- |
 | Build command | `npm run web:build` |
-| Deploy command | `npx --yes wrangler@4.171.0 deploy` |
+| Deploy command (production) | `npx wrangler deploy` |
+| Preview command (أفرع غير main) | `npx wrangler preview` |
 
-بدون `wrangler.toml` في المستودع يدخل wrangler في وضع «اكتشاف الإعداد تلقائيًّا» الذي يطلب تأكيدًا تفاعليًّا، ويفشل البناء على وحدة تحكّم بلا واجهة.
+بدون `wrangler.toml` في المستودع يدخل wrangler في وضع «اكتشاف الإعداد تلقائيًّا» الذي يطلب تأكيدًا تفاعليًّا، ويفشل البناء على وحدة تحكّم بلا واجهة. وكل preview يولّد لنفسه إعداد بناء مستقلًا، فلا بدّ من ضبط أمر البناء في تبويبَي `Production` و `Previews Base` وفي إعدادات الـ preview نفسه.
 
