@@ -2,16 +2,29 @@
  * KashKool notifications
  * ----------------------
  * Handles system alerts for timer sessions, lessons, homework and exams.
- * Preferences are stored on this device because operating-system permission is device-specific.
+ *
+ * The previous engine asked "is anything due?" every 30 seconds, which kept
+ * the page busy and still could not fire after the tab was closed. This
+ * version asks the scheduler when the next reminder is due, sleeps until
+ * that exact moment, and re-arms itself whenever the device wakes up.
+ *
+ * Delivery depends on the platform:
+ *   - Electron: the reminder is scheduled inside the main process, so it
+ *     fires even when the window is hidden in the tray.
+ *   - Web / PWA: the service worker shows the notification, so it survives a
+ *     hidden tab.
+ *   - Plain browser: the Notification API is used while the page is open.
+ *
+ * Preferences are stored on this device because operating-system permission
+ * is device-specific.
  */
 (function () {
   'use strict';
 
   var ENABLED_KEY = 'kashkool.notifications.enabled.v1';
   var SEEN_KEY = 'kashkool.notifications.seen.v1';
-  var CHECK_EVERY_MS = 30000;
-  var LESSON_LEAD_MS = 10 * 60 * 1000;
-  var LESSON_GRACE_MS = 2 * 60 * 1000;
+  var SAFETY_POLL_MS = 5 * 60 * 1000;
+  var MAX_SLEEP_MS = 6 * 60 * 60 * 1000;
 
   var $ = function (id) { return document.getElementById(id); };
   var language = function () {
@@ -19,6 +32,8 @@
   };
   var isEnglish = function () { return language() === 'en'; };
   var say = function (ar, en) { return isEnglish() ? en : ar; };
+
+  var wakeTimer = null;
 
   function accountId() {
     try {
@@ -64,6 +79,10 @@
     } catch (e) {}
   }
 
+  function scheduler() {
+    return window.KashKoolReminderSchedule || null;
+  }
+
   function showSystemNotification(title, body, tag) {
     if (!getEnabled()) return false;
 
@@ -84,6 +103,32 @@
       }
     }
 
+    // A service worker can show the notification while the tab is hidden.
+    if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+      try {
+        return navigator.serviceWorker.ready
+          .then(function (registration) {
+            if (!registration || typeof registration.showNotification !== 'function') return false;
+            return registration.showNotification(payload.title, {
+              body: payload.body,
+              tag: payload.tag,
+              icon: './assets/icons/kashkool.png',
+              badge: './assets/icons/kashkool.png',
+              lang: isEnglish() ? 'en' : 'ar',
+              dir: isEnglish() ? 'ltr' : 'rtl'
+            });
+          })
+          .then(function () { return true; })
+          .catch(function () { return showInPageNotification(payload); });
+      } catch (e) {
+        return showInPageNotification(payload);
+      }
+    }
+
+    return showInPageNotification(payload);
+  }
+
+  function showInPageNotification(payload) {
     if (!('Notification' in window) || Notification.permission !== 'granted') return false;
     try {
       var notification = new Notification(payload.title, {
@@ -120,93 +165,77 @@
     }
   }
 
-  function dateKey(date) {
-    var y = date.getFullYear();
-    var m = String(date.getMonth() + 1).padStart(2, '0');
-    var d = String(date.getDate()).padStart(2, '0');
-    return y + '-' + m + '-' + d;
+  function currentSchedule(now) {
+    var plan = scheduler();
+    if (!plan) return null;
+    var data = getAppData();
+    if (!data) return null;
+    try {
+      return plan.collectReminders(data, now, { language: language() });
+    } catch (e) {
+      return null;
+    }
   }
 
-  function timeOnDate(date, time, fallbackHour) {
-    var copy = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-    var parts = String(time || '').split(':');
-    copy.setHours(parts.length > 1 ? (+parts[0] || 0) : (fallbackHour || 0),
-      parts.length > 1 ? (+parts[1] || 0) : 0, 0, 0);
-    return copy;
-  }
-
-  function subjectName(data, subjectId) {
-    var subjects = Array.isArray(data.subjects) ? data.subjects : [];
-    var subject = subjects.find(function (item) { return item && item.id === subjectId; });
-    return subject && subject.name ? ' · ' + subject.name : '';
-  }
-
-  function checkLessonReminders(data, now) {
-    var entries = Array.isArray(data.entries) ? data.entries : [];
-    var todayIndex = (now.getDay() + 1) % 7; // KashKool stores Saturday as day 0.
-    var today = dateKey(now);
-
-    entries.forEach(function (entry) {
-      if (!entry || entry.noTime || !entry.from || Number(entry.day) !== todayIndex) return;
-      var start = timeOnDate(now, entry.from, 8);
-      var delta = start.getTime() - now.getTime();
-      if (delta > LESSON_LEAD_MS || delta < -LESSON_GRACE_MS) return;
-      var key = 'lesson:' + String(entry.id || entry.title || 'item') + ':' + today;
-      sendOnce(key,
-        say('ميعاد درس قريب', 'Lesson coming up'),
-        (entry.title || say('عندك درس في جدولك', 'A scheduled lesson')) +
-          say(' بعد حوالي 10 دقايق.', ' starts in about 10 minutes.') +
-          subjectName(data, entry.subjectId));
-    });
-  }
-
-  function checkHomeworkReminders(data, now) {
-    var homework = Array.isArray(data.homework) ? data.homework : [];
-    var today = dateKey(now);
-    var tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-    var tomorrowKey = dateKey(tomorrow);
-    var afterEight = now.getHours() >= 8;
-    var afterSix = now.getHours() >= 18;
-
-    homework.forEach(function (item) {
-      if (!item || item.done || !item.due) return;
-      var title = item.title || say('واجب', 'Homework');
-      if (item.due === today && afterEight) {
-        sendOnce('homework:today:' + item.id + ':' + today,
-          say('واجب مطلوب النهارده', 'Homework due today'),
-          title + subjectName(data, item.subjectId));
-      } else if (item.due === tomorrowKey && afterSix) {
-        sendOnce('homework:tomorrow:' + item.id + ':' + tomorrowKey,
-          say('تذكير بواجب بكرة', 'Homework due tomorrow'),
-          title + subjectName(data, item.subjectId));
-      }
-    });
-  }
-
-  function checkExamReminders(data, now) {
-    var exams = Array.isArray(data.exams) ? data.exams : [];
-    exams.forEach(function (exam) {
-      if (!exam || !exam.date) return;
-      var targetDate = new Date(String(exam.date) + 'T00:00:00');
-      if (isNaN(targetDate.getTime())) return;
-      var target = timeOnDate(targetDate, exam.time, exam.time ? 0 : 9);
-      var delta = target.getTime() - now.getTime();
-      if (delta <= 0 || delta > 60 * 60 * 1000) return;
-      var key = 'exam:hour:' + String(exam.id || exam.title || 'exam') + ':' + exam.date;
-      sendOnce(key,
-        say('امتحانك قرب', 'Exam coming up'),
-        (exam.title || say('موعد امتحان', 'Exam')) + say(' خلال ساعة.', ' starts within an hour.'));
-    });
-  }
-
+  /* Fire everything that is due right now, then sleep until the next moment. */
   function checkReminders() {
     if (!getEnabled()) return;
-    var data = getAppData();
-    if (!data) return;
     var now = new Date();
-    checkLessonReminders(data, now);
-    checkHomeworkReminders(data, now);
-    checkExamReminders(data, now);
+    var result = currentSchedule(now);
+
+    if (result && result.due && result.due.length) {
+      result.due.forEach(function (reminder) {
+        sendOnce(reminder.key, reminder.title, reminder.body);
+      });
+    }
+
+    scheduleNextWake(now, result);
+  }
+
+  function scheduleNextWake(now, result) {
+    clearTimeout(wakeTimer);
+    wakeTimer = null;
+    if (!getEnabled()) return;
+
+    var plan = scheduler();
+    var next = plan && result ? plan.nextWakeUp(result, now.getTime()) : null;
+    var delay = next ? Math.max(1000, Math.min(next - now.getTime(), MAX_SLEEP_MS)) : SAFETY_POLL_MS;
+
+    wakeTimer = setTimeout(function () {
+      wakeTimer = null;
+      checkReminders();
+    }, delay);
+
+    scheduleDesktopReminder(next, now.getTime(), result);
+  }
+
+  /* The desktop build schedules the reminder inside the Electron main
+     process, so the notification still fires when the window is in the tray
+     and the renderer is not painting. */
+  function scheduleDesktopReminder(next, nowAt, result) {
+    if (!window.kashkoolDesktop || typeof window.kashkoolDesktop.scheduleReminder !== 'function') return;
+    if (!next) return;
+    var delay = next - nowAt;
+    if (delay < 500 || delay > MAX_SLEEP_MS) return;
+
+    var payload = { title: '', body: '', tag: 'kashkool-scheduled-reminder' };
+    var upcoming = result && Array.isArray(result.upcoming) ? result.upcoming : [];
+    for (var i = 0; i < upcoming.length; i++) {
+      if (upcoming[i].at === next) {
+        payload.title = upcoming[i].title;
+        payload.body = upcoming[i].body;
+        payload.tag = upcoming[i].key;
+        break;
+      }
+    }
+    if (!payload.title) {
+      payload.title = say('تذكير الكشكول', 'KashKool reminder');
+      payload.body = say('فيه موعد قادم في جدولك.', 'You have something coming up in your schedule.');
+    }
+
+    try {
+      window.kashkoolDesktop.scheduleReminder(delay, payload);
+    } catch (e) {}
   }
 
   function timerFinished(mode) {
@@ -272,6 +301,7 @@
         showSystemNotification(say('تم تفعيل الإشعارات', 'Notifications enabled'),
           say('سيظل الكشكول يعمل في الخلفية عند تصغير النافذة إلى شريط النظام.', 'KashKool will keep running when its window is hidden to the system tray.'),
           'notifications-enabled');
+        checkReminders();
         return;
       } catch (e) {
         setStatus(say('تعذّر تفعيل الإشعارات. أعد المحاولة.', 'Could not enable notifications. Please try again.'));
@@ -292,6 +322,7 @@
         showSystemNotification(say('تم تفعيل الإشعارات', 'Notifications enabled'),
           say('سيصلك تنبيه بالمواعيد المهمة.', 'You will receive reminders for important events.'),
           'notifications-enabled');
+        checkReminders();
       } else {
         setEnabled(false);
         syncControls();
@@ -320,7 +351,11 @@
     });
   }
 
-  window.KashKoolNotifications = { timerFinished: timerFinished, checkNow: checkReminders };
+  window.KashKoolNotifications = {
+    timerFinished: timerFinished,
+    checkNow: checkReminders,
+    scheduleNext: function () { checkReminders(); }
+  };
   bindControls();
   syncLanguage();
   try {
@@ -330,7 +365,13 @@
   } catch (e) {}
 
   checkReminders();
-  window.setInterval(checkReminders, CHECK_EVERY_MS);
+  /* A slow safety net in case the schedule could not be computed (for example
+     when the schedule changed while the app was closed). */
+  window.setInterval(checkReminders, SAFETY_POLL_MS);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) checkReminders(); });
   window.addEventListener('focus', checkReminders);
+  window.addEventListener('online', checkReminders);
+  window.addEventListener('storage', function (event) {
+    if (event && event.key && event.key.indexOf('kashkool.data.v1') === 0) checkReminders();
+  });
 })();
