@@ -1,5 +1,5 @@
 /* KashKool offline shell. Local timers continue in the desktop tray build. */
-const CACHE_NAME = 'kashkool-shell-v78';
+const CACHE_NAME = 'kashkool-shell-v79';
 const SHELL_FILES = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const SHELL_FILES = [
   './assets/css/kashkool-v76.css',
   './assets/css/kashkool-v77.css',
   './assets/css/kashkool-v78.css',
+  './assets/css/kashkool-advisor.css',
   './assets/js/00-bootstrap.js',
   './assets/js/01-app-core.js',
   './assets/js/02-motion-v2-js.js',
@@ -55,6 +56,7 @@ const SHELL_FILES = [
   './assets/js/39-v78-focus-intelligence.js',
   './assets/js/40-v78-reminder-scheduler.js',
   './assets/js/41-v78-sync-center.js',
+  './assets/js/42-v78-advisor.js',
   './assets/js/99-notifications.js',
 ];
 
