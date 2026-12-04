@@ -20,7 +20,8 @@
   },
   "devDependencies": {
     "electron": "45.2.3",
-    "electron-builder": "26.18.1"
+    "electron-builder": "26.18.1",
+    "wrangler": "4.171.0"
   },
   "build": {
     "appId": "com.kashkool.study",
