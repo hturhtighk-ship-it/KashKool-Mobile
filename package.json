@@ -1,19 +1,27 @@
 {
   "name": "kashkool-desktop",
-  "version": "77.0.0",
+  "version": "78.0.0",
   "private": true,
-  "description": "KashKool study planner with Windows tray background support, signature themes with their own motion, identity colour, signature places and page transition, a painted hand-drawn surface, a guided first-run tour, and resilient cloud sync.",
+  "description": "KashKool study planner with Windows tray background support, signature themes with their own motion, identity colour, signature places and page transition, a painted hand-drawn surface, a guided first-run tour, resilient cloud sync, focus intelligence, a sync centre, owner scoped Firestore rules, and an advisor mind that organises the schedule, plans the day and compares what matters.",
   "main": "desktop/main.cjs",
   "scripts": {
     "start": "electron .",
     "dev": "electron .",
     "check": "node scripts/check-project.cjs",
+    "test": "node --test \"tests/unit/*.test.cjs\"",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-kashkool \"node --test tests/firestore-rules.test.cjs\"",
+    "perf": "node scripts/measure-assets.cjs",
+    "perf:update": "node scripts/measure-assets.cjs --update",
+    "rules:sync": "node scripts/sync-rules-in-app.cjs",
+    "web:build": "node scripts/collect-web-assets.cjs",
+    "deploy": "npm run web:build && npx --yes wrangler@4.171.0 deploy",
     "dist": "electron-builder --win nsis",
     "dist:win": "electron-builder --win nsis"
   },
   "devDependencies": {
     "electron": "45.2.3",
-    "electron-builder": "26.18.1"
+    "electron-builder": "26.18.1",
+    "wrangler": "4.171.0"
   },
   "build": {
     "appId": "com.kashkool.study",

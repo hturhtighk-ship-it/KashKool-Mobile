@@ -45,6 +45,8 @@
 <!-- KashKool v77: the first walk — a welcome and a short guided tour for
      whoever opens KashKool for the first time. -->
 <link rel="stylesheet" href="./assets/css/kashkool-v77.css">
+<link rel="stylesheet" href="./assets/css/kashkool-v78.css">
+<link rel="stylesheet" href="./assets/css/kashkool-advisor.css">
 
 
 
@@ -230,6 +232,14 @@
           <span id="pulseText"></span><b class="pulseClock" id="pulseClock"></b>
         </div>
       </div>
+      <article class="kk-advisor-today" id="kkAdvisorToday" aria-live="polite">
+        <div class="kk-advisor-today__copy">
+          <span class="kk-advisor-today__eyebrow" id="kkAdvisorTodayEyebrow">العقل المساعد</span>
+          <b id="kkAdvisorTodayTitle">—</b>
+          <span id="kkAdvisorTodayText"></span>
+        </div>
+        <button class="ghost" type="button" id="kkAdvisorTodayBtn">عرض الخطة</button>
+      </article>
       <div class="cols">
         <div>
           <div class="block">
@@ -739,6 +749,37 @@
           <input type="file" id="importDataFile" accept="application/json,.json" hidden>
           <div class="dataStatus" id="dataStatus">—</div>
         </article>
+        <article class="settingCard wide" id="kk-focus-insights-card">
+          <h4 id="kk-focus-insights-title">تحليل جلسات التركيز</h4>
+          <p id="kk-focus-insights-desc">الوقت المخطط مقابل الوقت الفعلي، متوسط تقييم التركيز، والجلسات التي لم تحقق تقدمًا فعليًا.</p>
+          <div class="kk-sync-grid" id="kkFocusStats"></div>
+          <div class="kk-focus-days" id="kkFocusDays"></div>
+        </article>
+        <article class="settingCard wide" id="kk-advisor-card">
+          <h4 id="kk-advisor-title">العقل المساعد</h4>
+          <p id="kk-advisor-desc">ينظّم مواعيدك، يقارن الأهمية، ويقترح خطة واضحة لليوم. كل اقتراح ومعاه سبب ظاهر، ومفيش أي ذكاء اصطناعي خارجي.</p>
+          <div class="kk-sync-grid" id="kkAdvisorCells"></div>
+          <div class="kk-advisor-advice" id="kkAdvisorAdvice"></div>
+          <div class="settingRow"><div><strong id="kk-advisor-capacity-label">ساعات المذاكرة في اليوم</strong><small id="kk-advisor-capacity-desc">الوقت المتاح للعقل المساعد وهو يرتّب الجدول.</small></div><input type="number" id="kkAdvisorCapacity" min="1" max="12" step="1" value="4"></div>
+          <div class="settingActions">
+            <button class="primary" type="button" id="kkAdvisorPlanBtn">خطة النهارده</button>
+            <button class="ghost" type="button" id="kkAdvisorRefresh">تحديث</button>
+          </div>
+          <p class="kk-recovery-note" id="kkAdvisorNote"></p>
+        </article>
+        <article class="settingCard wide" id="kk-sync-center-card">
+          <h4 id="kk-sync-center-title">مركز المزامنة</h4>
+          <p id="kk-sync-center-desc">حالة الاتصال، آخر مزامنة، البيانات التي تنتظر الرفع، والتعارضات التي تحتاج قرارك.</p>
+          <div class="kk-sync-grid">
+            <div class="kk-sync-cell" id="kkSyncLast"><b data-sync-value>—</b><span data-sync-note></span></div>
+            <div class="kk-sync-cell" id="kkSyncConnection"><b data-sync-value>—</b><span data-sync-note></span></div>
+            <div class="kk-sync-cell" id="kkSyncPending"><b data-sync-value>—</b><span data-sync-note></span></div>
+            <div class="kk-sync-cell" id="kkSyncConflicts"><b data-sync-value>—</b><span data-sync-note></span></div>
+          </div>
+          <div class="settingActions"><button class="primary" type="button" id="kkSyncNow">مزامنة الآن</button><button class="ghost" type="button" id="kkSyncRefresh">تحديث الحالة</button></div>
+          <div class="kk-sync-conflicts" id="kkSyncConflictList"></div>
+          <p class="kk-recovery-note" id="kkSyncNote"></p>
+        </article>
         <article class="settingCard wide" id="kk-recovery-card">
           <h4 id="kk-recovery-title">النسخ الاحتياطي والاستعادة</h4>
           <p id="kk-recovery-desc">يحتفظ التطبيق بنسخ محلية دورية من بيانات الحساب حتى يمكن الرجوع لنسخة سابقة عند الحاجة.</p>
@@ -803,6 +844,7 @@
     </div>
     <div class="focusLayer" id="focusSummary" hidden role="dialog" aria-live="polite"><div class="focusLayer__card">
       <h3 id="focusSumTitle"></h3><div class="focusSum__stats" id="focusSumStats"></div>
+      <p class="focusSum__eval" id="focusSumEval" hidden></p>
       <div class="focusSum__goal" id="focusSumGoalBox" hidden><span id="focusSumGoalText"></span><div class="focusSum__btns"><button type="button" class="primary" id="focusSumHit"></button><button type="button" class="ghost" id="focusSumMiss"></button></div></div>
       <div class="focusSum__goal" id="focusSumStepBox" hidden><span id="focusSumStepText"></span><div class="focusSum__btns"><button type="button" class="primary" id="focusSumStepYes"></button><button type="button" class="ghost" id="focusSumStepNo"></button></div></div>
       <button type="button" class="primary" id="focusSumClose"></button></div></div>
@@ -838,13 +880,119 @@
         <ol><li>أنشئ مشروعًا في Firebase وأضف تطبيق Web، ثم انسخ كائن الإعدادات.</li><li>من Authentication فعّل مزوّد Email/Password.</li><li>أنشئ Firestore Database، ثم ضع القواعد الموجودة بالأسفل.</li><li>انسخ إعدادات Web نفسها إلى هذه الخانة على كل جهاز تستخدمه.</li></ol>
       </div>
       <details class="cloudRulesDetails"><summary id="cloudRulesSummary">قواعد Firestore الآمنة المطلوبة</summary><pre id="cloudRulesText">rules_version = '2';
+
+/* ==============================================================
+   KashKool — Firestore security rules
+   --------------------------------------------------------------
+   Data model, written by assets/js/18-cloud-accounts-v1.js:
+
+     /kashkoolUsers/{userId}/records/{recordId}
+
+   A "record" is one synced localStorage entry. The document id is
+   encodeURIComponent(localStorageKey), and every record carries:
+
+     key          string   the localStorage key
+     value        string   the payload (null when the record is chunked)
+     deleted      bool     true when the entry was removed
+     updatedAt    number   client timestamp of the last write
+     deviceId     string   which device produced the write
+     chunked      bool     true when the payload lives in chunk documents
+     chunkCount   int      number of chunk documents
+     chunkVersion string   version tag shared by the chunk set
+
+   Large payloads are split into chunk documents named
+   encodeURIComponent(key) + '__chunk__' + version + '__' + index:
+
+     key          string   the localStorage key
+     chunkedPart  bool     always true
+     chunkVersion string   version tag shared with the manifest
+     chunkIndex   int      position of this part
+     chunkValue   string   payload of this part (at most 100000 chars)
+     updatedAt    number   client timestamp
+     deviceId     string   which device produced the write
+
+   The rules below are deny-by-default: a user may only touch their own
+   collection, and only with documents that match this exact shape.
+   ============================================================== */
+
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return signedIn() &amp;&amp; request.auth.uid == userId;
+    }
+
+    // Every synced key is a KashKool key, and it stays short.
+    function validKey(key) {
+      return key is string
+        &amp;&amp; key.size() &gt; 0
+        &amp;&amp; key.size() &lt;= 512
+        &amp;&amp; key.matches('kashkool\\..*');
+    }
+
+    function validStamp(stamp) {
+      return stamp is number &amp;&amp; stamp &gt; 0;
+    }
+
+    function validDevice(device) {
+      return device is string &amp;&amp; device.size() &gt; 0 &amp;&amp; device.size() &lt;= 128;
+    }
+
+    // The manifest of one synced entry.
+    function validManifest(data) {
+      return validKey(data.key)
+        &amp;&amp; (data.value == null || (data.value is string &amp;&amp; data.value.size() &lt;= 100000))
+        &amp;&amp; data.deleted is bool
+        &amp;&amp; validStamp(data.updatedAt)
+        &amp;&amp; validDevice(data.deviceId)
+        &amp;&amp; data.chunked is bool
+        &amp;&amp; data.chunkCount is int
+        &amp;&amp; data.chunkCount &gt;= 0
+        &amp;&amp; data.chunkCount &lt;= 2000
+        &amp;&amp; data.chunkVersion is string
+        &amp;&amp; data.chunkVersion.size() &lt;= 64;
+    }
+
+    // One part of a large payload.
+    function validChunk(data) {
+      return validKey(data.key)
+        &amp;&amp; data.chunkedPart == true
+        &amp;&amp; data.chunkVersion is string
+        &amp;&amp; data.chunkVersion.size() &gt; 0
+        &amp;&amp; data.chunkVersion.size() &lt;= 64
+        &amp;&amp; data.chunkIndex is int
+        &amp;&amp; data.chunkIndex &gt;= 0
+        &amp;&amp; data.chunkIndex &lt;= 2000
+        &amp;&amp; data.chunkValue is string
+        &amp;&amp; data.chunkValue.size() &lt;= 100000
+        &amp;&amp; validStamp(data.updatedAt)
+        &amp;&amp; validDevice(data.deviceId);
+    }
+
     match /kashkoolUsers/{userId}/records/{recordId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow get, list: if isOwner(userId);
+
+      allow create, update: if isOwner(userId) &amp;&amp; (
+        ('chunkedPart' in request.resource.data
+          &amp;&amp; validChunk(request.resource.data))
+        || (!('chunkedPart' in request.resource.data)
+          &amp;&amp; validManifest(request.resource.data))
+      );
+
+      allow delete: if isOwner(userId);
+    }
+
+    // Everything outside the owner's own records stays closed.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
-}</pre><button type="button" class="ghost" id="copyCloudRulesBtn">نسخ القواعد</button></details>
+}
+</pre><button type="button" class="ghost" id="copyCloudRulesBtn">نسخ القواعد</button></details>
       <p class="cloudSmallNotice" id="cloudDataNotice">بيانات المذاكرة والملاحظات والبطاقات والإعدادات ستُحفظ في قاعدة البيانات السحابية لهذا المشروع. كلمة المرور لا تُحفظ في تخزين الكشكول المحلي.</p>
     </details>
     <div id="accountList" hidden></div>
@@ -1104,6 +1252,26 @@ service cloud.firestore {
   </form>
 </dialog>
 
+<dialog id="dlgAdvisor">
+  <div class="dlg__head">
+    <h3 id="kkAdvisorDlgTitle">خطة النهارده</h3>
+    <button class="dlgClose" type="button" data-close aria-label="Close">×</button>
+  </div>
+  <div class="dlg__body">
+    <div class="kk-advisor-dayRow">
+      <label for="kkAdvisorDay" id="kkAdvisorDayLabel">يوم الخطة</label>
+      <select id="kkAdvisorDay"></select>
+    </div>
+    <div class="kk-advisor-plan" id="kkAdvisorPlan"></div>
+    <div class="kk-advisor-advice" id="kkAdvisorDlgAdvice"></div>
+    <p class="kk-recovery-note" id="kkAdvisorDlgNote"></p>
+  </div>
+  <div class="dlg__foot">
+    <button class="primary" type="button" id="kkAdvisorApply">طبّق الخطة على الجدول</button>
+    <button class="ghost" type="button" data-close>إغلاق</button>
+  </div>
+</dialog>
+
 <script src="./assets/js/01-app-core.js"></script>
 <script src="./assets/js/02-motion-v2-js.js"></script>
 <script src="./assets/js/03-motion-v3-js.js"></script>
@@ -1300,6 +1468,10 @@ service cloud.firestore {
      whoever opens KashKool for the first time. -->
 <script src="./assets/js/38-v77-onboarding.js"></script>
 
-  <script src="./assets/js/99-notifications.js"></script>
+  <script src="./assets/js/39-v78-focus-intelligence.js"></script>
+<script src="./assets/js/40-v78-reminder-scheduler.js"></script>
+<script src="./assets/js/41-v78-sync-center.js"></script>
+<script src="./assets/js/42-v78-advisor.js"></script>
+<script src="./assets/js/99-notifications.js"></script>
 </body>
 </html>

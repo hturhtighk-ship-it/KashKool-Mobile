@@ -1,5 +1,5 @@
 /* KashKool offline shell. Local timers continue in the desktop tray build. */
-const CACHE_NAME = 'kashkool-shell-v77';
+const CACHE_NAME = 'kashkool-shell-v79';
 const SHELL_FILES = [
   './',
   './index.html',
@@ -12,6 +12,8 @@ const SHELL_FILES = [
   './assets/css/kashkool-v75.css',
   './assets/css/kashkool-v76.css',
   './assets/css/kashkool-v77.css',
+  './assets/css/kashkool-v78.css',
+  './assets/css/kashkool-advisor.css',
   './assets/js/00-bootstrap.js',
   './assets/js/01-app-core.js',
   './assets/js/02-motion-v2-js.js',
@@ -51,6 +53,10 @@ const SHELL_FILES = [
   './assets/js/36-v75-signature-places.js',
   './assets/js/37-v76-motion-director.js',
   './assets/js/38-v77-onboarding.js',
+  './assets/js/39-v78-focus-intelligence.js',
+  './assets/js/40-v78-reminder-scheduler.js',
+  './assets/js/41-v78-sync-center.js',
+  './assets/js/42-v78-advisor.js',
   './assets/js/99-notifications.js',
 ];
 
@@ -74,4 +80,42 @@ self.addEventListener('fetch', event => {
     }
     return response;
   }).catch(() => caches.match(request).then(cached => cached || caches.match('./index.html'))));
+});
+
+/* A real push message can wake the app even when every tab is closed. The
+   payload is optional, so a plain message still produces a useful notice. */
+self.addEventListener('push', event => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch (e) {
+    payload = { body: event.data ? event.data.text() : '' };
+  }
+  const title = String(payload.title || 'KashKool').slice(0, 100);
+  const body = String(payload.body || '').slice(0, 400);
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      tag: String(payload.tag || 'kashkool-push'),
+      icon: './assets/icons/kashkool.png',
+      badge: './assets/icons/kashkool.png',
+      lang: payload.lang || 'ar',
+      dir: payload.dir || 'rtl',
+      data: { url: './' }
+    })
+  );
+});
+
+/* Opening a notification brings the app back to the front. */
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || './';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clients => {
+      for (const client of clients) {
+        if ('focus' in client) return client.focus();
+      }
+      return self.clients.openWindow(target);
+    })
+  );
 });

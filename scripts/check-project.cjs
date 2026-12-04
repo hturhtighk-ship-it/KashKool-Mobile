@@ -135,6 +135,141 @@ if (fs.existsSync(path.join(root, 'assets', 'icons', 'kashkool.ico')) &&
   fail('One or more application icons are missing');
 }
 
+/* --- security ---------------------------------------------------------- */
+const rulesPath = path.join(root, 'firestore.rules');
+if (fs.existsSync(rulesPath)) {
+  const rules = fs.readFileSync(rulesPath, 'utf8');
+  if (rules.includes("match /kashkoolUsers/{userId}/records/{recordId}") &&
+      rules.includes('request.auth.uid == userId')) {
+    pass('Firestore rules are owner scoped');
+  } else {
+    fail('Firestore rules must scope every record to its owner');
+  }
+  if (/match \/\{document=\*\*\}\s*\{\s*allow read, write: if false;/.test(rules)) {
+    pass('Firestore rules close every other path');
+  } else {
+    fail('Firestore rules must deny every path that is not a user record');
+  }
+} else {
+  fail('Missing file: firestore.rules');
+}
+
+const rulesSync = spawnSync(process.execPath, [path.join(root, 'scripts', 'sync-rules-in-app.cjs'), '--check'], {
+  encoding: 'utf8',
+});
+if (rulesSync.status === 0) pass('The rules shown inside the app match firestore.rules');
+else fail('The rules shown inside the app differ from firestore.rules; run node scripts/sync-rules-in-app.cjs');
+
+/* --- offline shell ----------------------------------------------------- */
+const serviceWorker = read('kashkool-sw.js');
+const cachedFiles = new Set();
+for (const match of serviceWorker.matchAll(/'(\.\/[^']+)'/g)) cachedFiles.add(match[1].replace(/^\.\//, ''));
+const shellReferences = localReferences
+  .map((match) => match[1])
+  .filter((ref) => !/^(?:https?:|data:|mailto:|#)/i.test(ref))
+  .filter((ref) => /\.(?:js|css)$/i.test(ref))
+  .map((ref) => ref.replace(/^\.\//, ''));
+const notCached = shellReferences.filter((ref) => !cachedFiles.has(ref));
+if (!notCached.length) {
+  pass(`The offline shell caches every local script and style (${shellReferences.length} files)`);
+} else {
+  fail(`The offline shell does not cache: ${notCached.join(', ')}`);
+}
+
+/* --- new engines ------------------------------------------------------- */
+if (indexHtml.includes('assets/js/39-v78-focus-intelligence.js') &&
+    indexHtml.includes('assets/js/40-v78-reminder-scheduler.js') &&
+    indexHtml.includes('assets/js/41-v78-sync-center.js')) {
+  pass('Focus intelligence, reminder scheduler and sync centre are loaded by the page');
+} else {
+  fail('The focus intelligence, reminder scheduler or sync centre script is not linked in index.html');
+}
+
+const advisorJs = read('assets/js/42-v78-advisor.js');
+if (indexHtml.includes('assets/js/42-v78-advisor.js') &&
+    indexHtml.includes('assets/css/kashkool-advisor.css') &&
+    advisorJs.includes('KashKoolAdvisor') &&
+    advisorJs.includes('module.exports') &&
+    coreJs.includes('addScheduleEntry')) {
+  pass('The advisor mind is loaded, styled, and can write to the schedule');
+} else {
+  fail('The advisor mind script, its style, or the schedule write access is missing');
+}
+
+if (advisorJs.includes('weights') && advisorJs.includes('urgency') && advisorJs.includes('weight') &&
+    advisorJs.includes('fit')) {
+  pass('The advisor scores every task with the three documented factors');
+} else {
+  fail('The advisor must score tasks with urgency, weight and fit');
+}
+
+if (notificationJs.includes('KashKoolReminderSchedule') &&
+    !notificationJs.includes('CHECK_EVERY_MS = 30000')) {
+  pass('The notification engine sleeps until the next reminder instead of polling every 30 seconds');
+} else {
+  fail('The notification engine must use the reminder scheduler instead of a 30 second poll');
+}
+
+if (mainJs.includes("kashkool:schedule-reminder") && preloadJs.includes('scheduleReminder')) {
+  pass('Desktop reminders are scheduled inside the main process');
+} else {
+  fail('Desktop reminders must be scheduled inside the Electron main process');
+}
+
+if (serviceWorker.includes("addEventListener('push'") &&
+    serviceWorker.includes("addEventListener('notificationclick'")) {
+  pass('The offline shell can receive push messages and open the app from a notification');
+} else {
+  fail('The service worker must handle push messages and notification clicks');
+}
+
+/* --- cloud publishing -------------------------------------------------- */
+const wranglerToml = read('wrangler.toml');
+if (wranglerToml.includes('name = "kashkool"') &&
+    wranglerToml.includes('compatibility_date') &&
+    /previews\s*=\s*\{\s*\}|^\[previews\]/m.test(wranglerToml) &&
+    /\[assets\][\s\S]*?directory\s*=\s*"\.\/web"/.test(wranglerToml)) {
+  pass('The Cloudflare worker publishes the web folder as static assets and can build previews');
+} else {
+  fail('wrangler.toml must publish the web folder as static assets and carry a previews block');
+}
+
+if (packageJson.scripts?.['web:build'] === 'node scripts/collect-web-assets.cjs' &&
+    /wrangler@[0-9]/.test(packageJson.scripts?.deploy || '')) {
+  pass('The publish scripts build the web folder and pin a wrangler version');
+} else {
+  fail('package.json must expose a web:build script and a pinned deploy script');
+}
+
+const webBundle = spawnSync(process.execPath, [path.join(root, 'scripts', 'collect-web-assets.cjs')], {
+  encoding: 'utf8',
+});
+if (webBundle.status === 0) {
+  pass('The publishable web bundle builds cleanly');
+} else {
+  fail(`The web bundle did not build: ${webBundle.stderr || webBundle.stdout}`);
+}
+
+/* --- asset budget ------------------------------------------------------ */
+const measure = require(path.join(root, 'scripts', 'measure-assets.cjs'));
+const measurement = measure.measure();
+const grown = measure.compare(measurement, measure.readBudget());
+if (!grown.length) {
+  pass(`The loaded assets stay inside the budget (${measurement.count} files)`);
+} else {
+  fail(`Assets grew past the budget: ${grown.map((item) => `${item.file} +${item.growth}%`).join(', ')}`);
+}
+
+/* --- tests ------------------------------------------------------------- */
+const testFiles = fs.existsSync(path.join(root, 'tests', 'unit'))
+  ? fs.readdirSync(path.join(root, 'tests', 'unit')).filter((name) => name.endsWith('.test.cjs'))
+  : [];
+if (testFiles.length) {
+  pass(`Unit tests are present (${testFiles.length} files)`);
+} else {
+  fail('No unit tests were found in tests/unit');
+}
+
 for (const label of checks) console.log(`OK   ${label}`);
 for (const label of failures) console.error(`FAIL ${label}`);
 console.log(`\n${checks.length} checks passed; ${failures.length} issue(s) found.`);

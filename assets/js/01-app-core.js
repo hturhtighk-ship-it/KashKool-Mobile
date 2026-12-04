@@ -2486,6 +2486,11 @@
       if (window.KashKoolLearningOS && window.KashKoolLearningOS.onDataSaved)
         window.KashKoolLearningOS.onDataSaved(state);
     } catch (e) {}
+    /* Every other surface that reads the schedule — the advisor mind
+       among them — hears about the change through this event. */
+    try {
+      document.dispatchEvent(new CustomEvent('kashkool:data-changed'));
+    } catch (e) {}
   }
 
   function put(coll, id, data) {
@@ -9111,6 +9116,7 @@
     pomo.running = true;
     pomo.endAt = Date.now() + pomo.remaining * 1000;
     pomo.timerId = setInterval(pomoTick, 250);
+    if (pomo.mode === 'work' && !focusLivePlan) startFocusSession();
     syncPomoUI();
     savePomoState();
     if (!quiet) {
@@ -9123,6 +9129,9 @@
     pomo.running = false;
     pomoStopInterval();
     flushWorkTime(false);
+    /* Only a deliberate pause counts as an interruption. A quiet pause is the
+       app reconfiguring the timer, not the learner losing the thread. */
+    if (!quiet && pomo.mode === 'work' && focusLivePlan) focusLivePauses++;
     syncPomoUI();
     savePomoState();
     if (!quiet) pomoAnnounce(L('المؤقّت واقف مؤقتًا', 'Timer paused'));
@@ -9140,6 +9149,7 @@
     pendingStep = null;
     if (!st) return;
     st.done = true;
+    if (focusLivePlan) focusLiveSteps++;
     noteSystemCycle(sys);
     saveStudySystems();
     renderStudyPlan();
@@ -9150,6 +9160,7 @@
     pomo.running = false;
     pomoStopInterval();
     if (finished === 'work') {
+      closeFocusSession('done');
       var kkFinishedTaskId = '';
       try {
         kkFinishedTaskId = localStorage.getItem(scopedKey('kashkool.track.activeTask.v1')) || '';
@@ -9203,6 +9214,7 @@
   function pomoReset() {
     pomoPause(true);
     flushWorkTime(true);
+    closeFocusSession('reset');
     trkClearActiveTask();
     pomo.loggedSec = 0;
     pomo.mode = 'work';
@@ -9217,7 +9229,10 @@
     var wasRunning = pomo.running;
     if (wasRunning) pomoPause(true);
     flushWorkTime(true);
-    if (pomo.mode === 'work') trkClearActiveTask();
+    if (pomo.mode === 'work') {
+      closeFocusSession('skipped');
+      trkClearActiveTask();
+    }
     pomoAdvance();
     if (wasRunning) pomoStart(true);
     else {
@@ -9274,6 +9289,114 @@
   var focusSelectedStepIndex = null;
   var focusSelectedSystemId = null;
   var focusCloseTimer = null;
+  /* ---- focus intelligence: what was planned, what really happened ---- */
+  var LS_FOCUS_SESSIONS = 'kashkool.focus.sessions.v1';
+  var focusLivePlan = null;
+  var focusLivePauses = 0;
+  var focusLiveSteps = 0;
+  var focusLastSessionId = '';
+  var focusSummaryMins = 0;
+  var focusSummaryToday = 0;
+  var focusSummarySteps = [];
+  var focusSummaryDone = 0;
+  function focusIntel() {
+    return window.KashKoolFocusIntel || null;
+  }
+  function loadFocusSessions() {
+    try {
+      var list = JSON.parse(localStorage.getItem(scopedKey(LS_FOCUS_SESSIONS)) || '[]');
+      return Array.isArray(list) ? list : [];
+    } catch (e) {
+      return [];
+    }
+  }
+  function saveFocusSessions(list) {
+    try {
+      localStorage.setItem(scopedKey(LS_FOCUS_SESSIONS), JSON.stringify((list || []).slice(-200)));
+    } catch (e) {}
+  }
+  /* Minutes really spent in the current round, whatever the timer says. */
+  function focusElapsedMinutes() {
+    var total = Number(pomo.total) || 0;
+    var remaining = pomo.running
+      ? Math.max(0, Math.ceil((pomo.endAt - Date.now()) / 1000))
+      : Number(pomo.remaining) || 0;
+    return Math.max(0, Math.round((total - remaining) / 60));
+  }
+  function startFocusSession() {
+    var intel = focusIntel();
+    if (!intel) return;
+    var ss = currentStudySystem();
+    var steps = ss && ss.steps ? ss.steps : [];
+    var done = steps.filter(function (step) {
+      return step.done;
+    }).length;
+    focusLivePlan = intel.createPlan({
+      goal: ($('focusGoal') && $('focusGoal').value) || '',
+      subjectId: pomo.subjectId || '',
+      systemId: ss ? ss.id : '',
+      plannedMinutes: Math.round((Number(pomo.total) || 0) / 60),
+      stepsPlanned: Math.max(0, steps.length - done),
+      startedAt: Date.now(),
+    });
+    focusLivePauses = 0;
+    focusLiveSteps = 0;
+  }
+  function closeFocusSession(state) {
+    var intel = focusIntel();
+    if (!intel || !focusLivePlan) {
+      focusLivePlan = null;
+      return null;
+    }
+    var session = intel.finishSession(focusLivePlan, {
+      id: 'fs-' + focusLivePlan.startedAt,
+      actualMinutes: focusElapsedMinutes(),
+      stepsDone: focusLiveSteps,
+      pauses: focusLivePauses,
+      endedAt: Date.now(),
+    });
+    session.state = state || 'done';
+    var list = loadFocusSessions();
+    list.push(session);
+    saveFocusSessions(list);
+    focusLastSessionId = session.id;
+    focusLivePlan = null;
+    focusLivePauses = 0;
+    focusLiveSteps = 0;
+    return session;
+  }
+  function lastFocusSession() {
+    var list = loadFocusSessions();
+    if (!list.length) return null;
+    if (focusLastSessionId) {
+      for (var i = list.length - 1; i >= 0; i--) {
+        if (list[i].id === focusLastSessionId) return list[i];
+      }
+    }
+    return list[list.length - 1];
+  }
+  function setFocusGoalHit(hit) {
+    var intel = focusIntel();
+    var list = loadFocusSessions();
+    var target = null;
+    for (var i = list.length - 1; i >= 0; i--) {
+      if (list[i].id === focusLastSessionId || !focusLastSessionId) {
+        target = list[i];
+        break;
+      }
+    }
+    if (!target) return null;
+    target.goalHit = !!hit;
+    if (intel) intel.rescore(target);
+    saveFocusSessions(list);
+    return target;
+  }
+  function focusScoreLabel(score) {
+    if (score >= 85) return L('تركيز ممتاز', 'Excellent focus');
+    if (score >= 65) return L('تركيز جيد', 'Good focus');
+    if (score >= 40) return L('تركيز متوسط', 'Fair focus');
+    return L('التركيز ضعيف — جرّب جولة أقصر', 'Low focus — try a shorter round');
+  }
   function attributeStepTime(m) {
     var st = null;
     if (pendingStep) {
@@ -9304,6 +9427,7 @@
       cur = focusCurrentStep();
     if (!s || !cur || cur.step.done) return;
     cur.step.done = true;
+    if (focusLivePlan) focusLiveSteps++;
     noteSystemCycle(s);
     saveStudySystems();
     focusSelectedStepIndex = null;
@@ -9532,6 +9656,69 @@
     var c = $('focusExitConfirm');
     if (c) c.hidden = true;
   }
+  function focusSummaryStatsHtml() {
+    var session = lastFocusSession();
+    var steps = focusSummarySteps || [];
+    var done = focusSummaryDone || 0;
+    var html =
+      '<div><b>' +
+      (focusSummaryMins || 0) +
+      '</b><span>' +
+      esc(L('دقيقة اتحسبت', 'min counted')) +
+      '</span></div><div><b>' +
+      (focusSummaryToday || 0) +
+      '</b><span>' +
+      esc(L('إجمالي النهارده', 'today total')) +
+      '</span></div>' +
+      (steps.length
+        ? '<div><b>' +
+          done +
+          '/' +
+          steps.length +
+          '</b><span>' +
+          esc(L('خطوات النظام', 'system steps')) +
+          '</span></div>'
+        : '');
+    if (session) {
+      html +=
+        '<div><b>' +
+        session.score +
+        '</b><span>' +
+        esc(L('تقييم التركيز', 'focus score')) +
+        '</span></div><div><b>' +
+        session.actualMinutes +
+        '/' +
+        session.plannedMinutes +
+        '</b><span>' +
+        esc(L('فعلي / مخطط', 'actual / planned')) +
+        '</span></div>';
+    }
+    return html;
+  }
+  function refreshFocusSummaryStats() {
+    var host = $('focusSumStats');
+    if (!host) return;
+    host.innerHTML = focusSummaryStatsHtml();
+    var session = lastFocusSession();
+    var evalBox = $('focusSumEval');
+    if (!evalBox) return;
+    if (!session) {
+      evalBox.hidden = true;
+      return;
+    }
+    evalBox.hidden = false;
+    evalBox.textContent =
+      focusScoreLabel(session.score) +
+      ' · ' +
+      L('المخطط ', 'Planned ') +
+      session.plannedMinutes +
+      L(' دقيقة، الفعلي ', ' min, actual ') +
+      session.actualMinutes +
+      L(' دقيقة', ' min') +
+      (session.unproductive
+        ? ' · ' + L('جلسة بلا تقدم فعلي', 'no real progress this round')
+        : '');
+  }
   function showFocusSummary(mins) {
     var g = ($('focusGoal').value || '').trim(),
       start = new Date();
@@ -9549,25 +9736,12 @@
         return x.done;
       }).length;
     $('focusSumTitle').textContent = L('🎉 خلّصت جولة تركيز', '🎉 Focus round complete');
-    $('focusSumStats').innerHTML =
-      '<div><b>' +
-      mins +
-      '</b><span>' +
-      esc(L('دقيقة اتحسبت', 'min counted')) +
-      '</span></div><div><b>' +
-      today +
-      '</b><span>' +
-      esc(L('إجمالي النهارده', 'today total')) +
-      '</span></div>' +
-      (steps.length
-        ? '<div><b>' +
-          done +
-          '/' +
-          steps.length +
-          '</b><span>' +
-          esc(L('خطوات النظام', 'system steps')) +
-          '</span></div>'
-        : '');
+    focusSummaryMins = mins;
+    focusSummaryToday = today;
+    focusSummarySteps = steps;
+    focusSummaryDone = done;
+    $('focusSumStats').innerHTML = focusSummaryStatsHtml();
+    refreshFocusSummaryStats();
     $('focusSumGoalBox').hidden = !g;
     $('focusSumGoalText').textContent = '🎯 ' + g;
     $('focusSumHit').textContent = L('حققته ✓', 'Done ✓');
@@ -9845,11 +10019,15 @@
   $('focusSumHit').addEventListener('click', function () {
     $('focusGoal').value = '';
     saveFocusGoal();
+    setFocusGoalHit(true);
+    refreshFocusSummaryStats();
     $('focusSumGoalText').textContent = L('🎯 الهدف اتحقق — برافو!', '🎯 Goal achieved — well done!');
     $('focusSumHit').hidden = true;
     $('focusSumMiss').hidden = true;
   });
   $('focusSumMiss').addEventListener('click', function () {
+    setFocusGoalHit(false);
+    refreshFocusSummaryStats();
     $('focusSumGoalText').textContent = L(
       '🎯 هيفضل هدفك للجولة الجاية: ' + $('focusGoal').value,
       '🎯 Goal kept for next round: ' + $('focusGoal').value,
@@ -10171,6 +10349,27 @@
     goTo: function (view) {
       setActiveView(view);
       return activeView === view;
+    },
+    /* The advisor adds study blocks to the schedule the same way the
+       entry dialog does, so the plan and the table never disagree. */
+    addScheduleEntry: function (data) {
+      data = data || {};
+      var title = String(data.title == null ? '' : data.title).trim().slice(0, 120);
+      var from = String(data.from == null ? '' : data.from);
+      var to = String(data.to == null ? '' : data.to);
+      if (!title && !from) return false;
+      put('entries', null, {
+        title: title,
+        subjectId: String(data.subjectId || ''),
+        from: from,
+        to: to,
+        noTime: !from,
+        place: String(data.place == null ? '' : data.place),
+        link: '',
+        note: String(data.note == null ? '' : data.note).slice(0, 300),
+        day: Math.max(0, Math.min(6, Math.round(Number(data.day) || 0))),
+      });
+      return true;
     },
     setTaskDependencies: kkSetTaskDependencies,
     startTask: function (id) {

@@ -1,0 +1,14 @@
+name = "kashkool"
+compatibility_date = "2026-11-27"
+account_id = "264c435b66bf4581cdabab99ba5921e7"
+workers_dev = true
+preview_urls = true
+
+# Worker Previews need their own block in the configuration, even when it is
+# empty. Without it `npx wrangler preview` refuses to run.
+previews = { }
+
+# The published folder is produced by scripts/collect-web-assets.cjs.
+# This worker serves static assets only, the same shape it already has.
+[assets]
+directory = "./web"

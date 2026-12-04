@@ -1,0 +1,113 @@
+rules_version = '2';
+
+/* ==============================================================
+   KashKool — Firestore security rules
+   --------------------------------------------------------------
+   Data model, written by assets/js/18-cloud-accounts-v1.js:
+
+     /kashkoolUsers/{userId}/records/{recordId}
+
+   A "record" is one synced localStorage entry. The document id is
+   encodeURIComponent(localStorageKey), and every record carries:
+
+     key          string   the localStorage key
+     value        string   the payload (null when the record is chunked)
+     deleted      bool     true when the entry was removed
+     updatedAt    number   client timestamp of the last write
+     deviceId     string   which device produced the write
+     chunked      bool     true when the payload lives in chunk documents
+     chunkCount   int      number of chunk documents
+     chunkVersion string   version tag shared by the chunk set
+
+   Large payloads are split into chunk documents named
+   encodeURIComponent(key) + '__chunk__' + version + '__' + index:
+
+     key          string   the localStorage key
+     chunkedPart  bool     always true
+     chunkVersion string   version tag shared with the manifest
+     chunkIndex   int      position of this part
+     chunkValue   string   payload of this part (at most 100000 chars)
+     updatedAt    number   client timestamp
+     deviceId     string   which device produced the write
+
+   The rules below are deny-by-default: a user may only touch their own
+   collection, and only with documents that match this exact shape.
+   ============================================================== */
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    // Every synced key is a KashKool key, and it stays short.
+    function validKey(key) {
+      return key is string
+        && key.size() > 0
+        && key.size() <= 512
+        && key.matches('kashkool\\..*');
+    }
+
+    function validStamp(stamp) {
+      return stamp is number && stamp > 0;
+    }
+
+    function validDevice(device) {
+      return device is string && device.size() > 0 && device.size() <= 128;
+    }
+
+    // The manifest of one synced entry.
+    function validManifest(data) {
+      return validKey(data.key)
+        && (data.value == null || (data.value is string && data.value.size() <= 100000))
+        && data.deleted is bool
+        && validStamp(data.updatedAt)
+        && validDevice(data.deviceId)
+        && data.chunked is bool
+        && data.chunkCount is int
+        && data.chunkCount >= 0
+        && data.chunkCount <= 2000
+        && data.chunkVersion is string
+        && data.chunkVersion.size() <= 64;
+    }
+
+    // One part of a large payload.
+    function validChunk(data) {
+      return validKey(data.key)
+        && data.chunkedPart == true
+        && data.chunkVersion is string
+        && data.chunkVersion.size() > 0
+        && data.chunkVersion.size() <= 64
+        && data.chunkIndex is int
+        && data.chunkIndex >= 0
+        && data.chunkIndex <= 2000
+        && data.chunkValue is string
+        && data.chunkValue.size() <= 100000
+        && validStamp(data.updatedAt)
+        && validDevice(data.deviceId);
+    }
+
+    match /kashkoolUsers/{userId}/records/{recordId} {
+      allow get, list: if isOwner(userId);
+
+      allow create, update: if isOwner(userId) && (
+        ('chunkedPart' in request.resource.data
+          && validChunk(request.resource.data))
+        || (!('chunkedPart' in request.resource.data)
+          && validManifest(request.resource.data))
+      );
+
+      allow delete: if isOwner(userId);
+    }
+
+    // Everything outside the owner's own records stays closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

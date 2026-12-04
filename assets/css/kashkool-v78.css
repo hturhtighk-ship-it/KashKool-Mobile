@@ -1,0 +1,187 @@
+/* ================================================================
+   KASHKOOL v78 — FOCUS INTELLIGENCE & SYNC CENTRE
+
+   Three new surfaces:
+
+     1. the focus evaluation line under the round summary,
+     2. the focus analysis card in the settings,
+     3. the sync centre card in the settings.
+
+   They use the same paper, ink and line as the rest of the
+   application, and every measurement is written with logical
+   properties so the card reads correctly from the right in Arabic
+   and from the left in English.
+   ================================================================ */
+
+/* ------------------------------------------------------------------
+   1. THE EVALUATION LINE
+   The sentence under the numbers of a finished round: what the
+   focus was worth, and how much of the plan was really spent.
+   ------------------------------------------------------------------ */
+.focusSum__eval {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--kk-signature, var(--mark));
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+  line-height: 1.7;
+}
+.focusSum__eval[hidden] {
+  display: none !important;
+}
+
+/* ------------------------------------------------------------------
+   2. THE MEASUREMENT GRID
+   Four small boxes: last sync, connection, waiting writes, conflicts.
+   ------------------------------------------------------------------ */
+.kk-sync-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.kk-sync-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.kk-sync-cell b {
+  font-size: 1.05rem;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.kk-sync-cell span {
+  font-size: 0.76rem;
+  color: var(--ink-faint);
+}
+.kk-sync-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 11px 13px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  color: var(--ink-faint);
+  font-size: 0.84rem;
+}
+
+/* ------------------------------------------------------------------
+   3. THE CONFLICT LIST
+   One row per conflict, with the two possible answers.
+   ------------------------------------------------------------------ */
+.kk-sync-conflicts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0;
+}
+.kk-sync-conflict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.kk-sync-conflict__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.kk-sync-conflict__text b {
+  font-size: 0.84rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.kk-sync-conflict__text span {
+  font-size: 0.76rem;
+  color: var(--ink-faint);
+}
+.kk-sync-conflict__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ------------------------------------------------------------------
+   4. THE FOCUS DAYS
+   Seven short rows: the day, a bar for planned against actual, and
+   the score of that day.
+   ------------------------------------------------------------------ */
+.kk-focus-days {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+.kk-focus-day {
+  display: grid;
+  grid-template-columns: 5.6rem 1fr 4.6rem 2.4rem;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+.kk-focus-day__date {
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+.kk-focus-day__bar {
+  position: relative;
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line-soft);
+  overflow: hidden;
+}
+.kk-focus-day__bar i {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  display: block;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kk-signature, var(--mark)) 78%, transparent);
+}
+.kk-focus-day__value {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.kk-focus-day__score {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------
+   5. SMALL SCREENS
+   The grid collapses before the numbers become unreadable.
+   ------------------------------------------------------------------ */
+@media (max-width: 520px) {
+  .kk-sync-grid {
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  }
+  .kk-focus-day {
+    grid-template-columns: 4.8rem 1fr 4.2rem 2.2rem;
+    gap: 7px;
+    font-size: 0.74rem;
+  }
+  .kk-sync-conflict {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .kk-sync-conflict__actions {
+    justify-content: flex-start;
+  }
+}
