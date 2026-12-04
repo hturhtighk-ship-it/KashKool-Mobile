@@ -625,6 +625,12 @@
     } catch (e) {}
     return true;
   }
+  /* Lets the sync centre refresh the moment the state changes. */
+  function notifySyncState() {
+    try {
+      document.dispatchEvent(new CustomEvent('kashkool:sync-state'));
+    } catch (e) {}
+  }
   function scheduleRetry() {
     syncRetries++;
     if (syncRetries > SYNC_MAX_RETRIES) {
@@ -701,6 +707,7 @@
         clearTimeout(syncTimer);
         syncTimer = setTimeout(flushPendingWrites, 400);
       }
+      notifySyncState();
       return true;
     } catch (err) {
       batch.forEach(function (item) {
@@ -710,6 +717,7 @@
       setBanner(authError(err, 'رفع البيانات'), 'error');
       syncing = false;
       if (options.retry !== false) scheduleRetry();
+      notifySyncState();
       return false;
     }
   }
