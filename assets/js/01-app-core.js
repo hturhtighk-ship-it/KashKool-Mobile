@@ -2486,6 +2486,11 @@
       if (window.KashKoolLearningOS && window.KashKoolLearningOS.onDataSaved)
         window.KashKoolLearningOS.onDataSaved(state);
     } catch (e) {}
+    /* Every other surface that reads the schedule — the advisor mind
+       among them — hears about the change through this event. */
+    try {
+      document.dispatchEvent(new CustomEvent('kashkool:data-changed'));
+    } catch (e) {}
   }
 
   function put(coll, id, data) {
@@ -10344,6 +10349,27 @@
     goTo: function (view) {
       setActiveView(view);
       return activeView === view;
+    },
+    /* The advisor adds study blocks to the schedule the same way the
+       entry dialog does, so the plan and the table never disagree. */
+    addScheduleEntry: function (data) {
+      data = data || {};
+      var title = String(data.title == null ? '' : data.title).trim().slice(0, 120);
+      var from = String(data.from == null ? '' : data.from);
+      var to = String(data.to == null ? '' : data.to);
+      if (!title && !from) return false;
+      put('entries', null, {
+        title: title,
+        subjectId: String(data.subjectId || ''),
+        from: from,
+        to: to,
+        noTime: !from,
+        place: String(data.place == null ? '' : data.place),
+        link: '',
+        note: String(data.note == null ? '' : data.note).slice(0, 300),
+        day: Math.max(0, Math.min(6, Math.round(Number(data.day) || 0))),
+      });
+      return true;
     },
     setTaskDependencies: kkSetTaskDependencies,
     startTask: function (id) {
