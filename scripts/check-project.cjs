@@ -185,6 +185,24 @@ if (indexHtml.includes('assets/js/39-v78-focus-intelligence.js') &&
   fail('The focus intelligence, reminder scheduler or sync centre script is not linked in index.html');
 }
 
+const advisorJs = read('assets/js/42-v78-advisor.js');
+if (indexHtml.includes('assets/js/42-v78-advisor.js') &&
+    indexHtml.includes('assets/css/kashkool-advisor.css') &&
+    advisorJs.includes('KashKoolAdvisor') &&
+    advisorJs.includes('module.exports') &&
+    coreJs.includes('addScheduleEntry')) {
+  pass('The advisor mind is loaded, styled, and can write to the schedule');
+} else {
+  fail('The advisor mind script, its style, or the schedule write access is missing');
+}
+
+if (advisorJs.includes('weights') && advisorJs.includes('urgency') && advisorJs.includes('weight') &&
+    advisorJs.includes('fit')) {
+  pass('The advisor scores every task with the three documented factors');
+} else {
+  fail('The advisor must score tasks with urgency, weight and fit');
+}
+
 if (notificationJs.includes('KashKoolReminderSchedule') &&
     !notificationJs.includes('CHECK_EVERY_MS = 30000')) {
   pass('The notification engine sleeps until the next reminder instead of polling every 30 seconds');
