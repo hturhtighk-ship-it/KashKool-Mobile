@@ -244,7 +244,7 @@ if (syncCore.includes('function isScopedKey') &&
 }
 
 if (cloudJs.includes('decision.localWins') &&
-    cloudJs.includes('item.deleted') &&
+    cloudJs.includes('writeCloudRecord(col, item)') &&
     cloudJs.includes('GLOBAL_SYNC_KEYS') &&
     syncTests.includes('account records are scoped to their owner')) {
   pass('Cloud sync protects account boundaries and carries deletion tombstones');
