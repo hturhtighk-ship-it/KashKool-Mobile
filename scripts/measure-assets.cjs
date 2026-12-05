@@ -37,7 +37,10 @@ function indexReferences() {
 function normalizedByteLength(content) {
   // Git may check text files out with CRLF on Windows. Count their canonical
   // LF form so the same source has the same budget on every CI platform.
-  const normalized = String(content).replace(/\\r\\n?/g, '\\n');
+  const crlf = String.fromCharCode(13) + String.fromCharCode(10);
+  const lf = String.fromCharCode(10);
+  const cr = String.fromCharCode(13);
+  const normalized = String(content).split(crlf).join(lf).split(cr).join(lf);
   return Buffer.byteLength(normalized, 'utf8');
 }
 
