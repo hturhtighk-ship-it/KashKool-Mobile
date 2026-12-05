@@ -203,6 +203,25 @@ if (advisorJs.includes('weights') && advisorJs.includes('urgency') && advisorJs.
   fail('The advisor must score tasks with urgency, weight and fit');
 }
 
+const brainJs = read('assets/js/43-v79-brain.js');
+if (indexHtml.includes('assets/js/43-v79-brain.js') &&
+    indexHtml.includes('assets/css/kashkool-brain.css') &&
+    indexHtml.includes('kkBrainInput') &&
+    brainJs.includes('KashKoolBrain') &&
+    brainJs.includes('module.exports') &&
+    coreJs.includes('addHomework') &&
+    coreJs.includes('addExam')) {
+  pass('The brain is loaded, styled, and writes only through the same records as the dialogs');
+} else {
+  fail('The brain script, its style, its input box, or the homework/exam write access is missing');
+}
+
+if (!/\b(fetch|XMLHttpRequest|sendBeacon|WebSocket)\b/.test(brainJs)) {
+  pass('The brain keeps everything on the device (no network calls)');
+} else {
+  fail('The brain must not make network calls');
+}
+
 if (notificationJs.includes('KashKoolReminderSchedule') &&
     !notificationJs.includes('CHECK_EVERY_MS = 30000')) {
   pass('The notification engine sleeps until the next reminder instead of polling every 30 seconds');

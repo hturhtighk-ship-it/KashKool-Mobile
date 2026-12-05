@@ -10371,6 +10371,38 @@
       });
       return true;
     },
+    /* The brain adds homework and exams through the same records the
+       dialogs write, so a record it makes is a record the learner can edit. */
+    addHomework: function (data) {
+      data = data || {};
+      var title = String(data.title == null ? '' : data.title).trim().slice(0, 120);
+      var due = String(data.due || '');
+      if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(due)) return false;
+      put('homework', null, {
+        title: title,
+        subjectId: String(data.subjectId || ''),
+        due: due,
+        link: '',
+        note: String(data.note == null ? '' : data.note).slice(0, 300),
+        done: false,
+      });
+      return true;
+    },
+    addExam: function (data) {
+      data = data || {};
+      var title = String(data.title == null ? '' : data.title).trim().slice(0, 120);
+      var date = String(data.date || '');
+      if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+      put('exams', null, {
+        title: title,
+        subjectId: String(data.subjectId || ''),
+        date: date,
+        time: /^\d{2}:\d{2}$/.test(String(data.time || '')) ? String(data.time) : '',
+        place: '',
+        note: String(data.note == null ? '' : data.note).slice(0, 300),
+      });
+      return true;
+    },
     setTaskDependencies: kkSetTaskDependencies,
     startTask: function (id) {
       trkLoad();

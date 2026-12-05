@@ -47,6 +47,7 @@
 <link rel="stylesheet" href="./assets/css/kashkool-v77.css">
 <link rel="stylesheet" href="./assets/css/kashkool-v78.css">
 <link rel="stylesheet" href="./assets/css/kashkool-advisor.css">
+<link rel="stylesheet" href="./assets/css/kashkool-brain.css">
 
 
 
@@ -767,6 +768,12 @@
           </div>
           <p class="kk-recovery-note" id="kkAdvisorNote"></p>
         </article>
+        <article class="settingCard wide" id="kk-brain-card">
+          <h4 id="kk-brain-title">اسأل العقل</h4>
+          <p id="kk-brain-desc">اكتب بالعربي زي ما بتتكلم: «ضيف امتحان فيزياء الخميس الساعة 5» · «ايه أهم حاجة دلوقتي؟» · «الأسبوع زحمة؟» · «جهزلي للامتحان» · «جبت 70 من 100 وزنها 40 وعايز 90». العقل بيقترح، وإنت اللي بتأكّد. كل ده جوّه جهازك.</p>
+          <div class="settingRow"><input type="text" id="kkBrainInput" class="kk-brain-input" autocomplete="off" maxlength="200" placeholder="اكتب طلبك هنا"><button class="primary" type="button" id="kkBrainAsk">اسأل</button></div>
+          <div class="kk-brain-out" id="kkBrainOut" aria-live="polite"></div>
+        </article>
         <article class="settingCard wide" id="kk-sync-center-card">
           <h4 id="kk-sync-center-title">مركز المزامنة</h4>
           <p id="kk-sync-center-desc">حالة الاتصال، آخر مزامنة، البيانات التي تنتظر الرفع، والتعارضات التي تحتاج قرارك.</p>
@@ -1472,6 +1479,7 @@ service cloud.firestore {
 <script src="./assets/js/40-v78-reminder-scheduler.js"></script>
 <script src="./assets/js/41-v78-sync-center.js"></script>
 <script src="./assets/js/42-v78-advisor.js"></script>
+<script src="./assets/js/43-v79-brain.js"></script>
 <script src="./assets/js/99-notifications.js"></script>
 </body>
 </html>
