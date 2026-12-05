@@ -1,0 +1,61 @@
+name: Bug report
+description: Report a reproducible KashKool issue without sharing private study data.
+title: "[Bug]: "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not attach backups, passwords, account identifiers, Firebase tokens, or real study records. Use dummy data and redact screenshots.
+  - type: input
+    id: version
+    attributes:
+      label: KashKool version or commit
+      placeholder: "1.0.0-rc / commit SHA"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Windows desktop
+        - Android / PWA
+        - Desktop browser
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: App language
+      options:
+        - Arabic
+        - English
+        - Both / mixed
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Use dummy records only.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Redacted diagnostics
+      description: Remove usernames, local paths, tokens, school names, and personal study content.
