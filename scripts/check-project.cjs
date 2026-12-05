@@ -26,8 +26,13 @@ function read(relativePath) {
 }
 
 const packageJson = JSON.parse(read('package.json') || '{}');
+const packageLock = JSON.parse(read('package-lock.json') || '{}');
 const indexHtml = read('index.html');
 const manifest = JSON.parse(read('kashkool.webmanifest') || '{}');
+const windowsBuilder = read('scripts/build-windows.ps1');
+const windowsLauncher = read('BUILD_WINDOWS.bat');
+const readme = read('README.md');
+const releaseChecklist = read('RELEASE_CHECKLIST.md');
 const cloudJs = read('assets/js/18-cloud-accounts-v1.js');
 const notificationJs = read('assets/js/99-notifications.js');
 const coreJs = read('assets/js/01-app-core.js');
@@ -52,6 +57,53 @@ if (packageJson.devDependencies?.electron && packageJson.devDependencies?.['elec
 
 if (manifest.name && manifest.start_url) pass('Web manifest is valid JSON');
 else fail('Web manifest is missing required fields');
+
+/* --- release identity -------------------------------------------------- */
+if (packageJson.version && packageLock.version === packageJson.version &&
+    packageLock.packages?.['']?.version === packageJson.version) {
+  pass(`package.json and package-lock.json agree on version ${packageJson.version}`);
+} else {
+  fail('package.json and both package-lock version fields must match');
+}
+
+if (packageJson.engines?.node === '>=22.0.0') {
+  pass('The supported Node.js baseline is documented in package metadata');
+} else {
+  fail('package.json must declare Node.js >=22.0.0');
+}
+
+if (indexHtml.includes('<title>KashKool — Study Planner</title>') &&
+    indexHtml.includes('name="description"')) {
+  pass('The production page title and search description are set');
+} else {
+  fail('index.html must contain the stable product title and a page description');
+}
+
+const manifestIcons = Array.isArray(manifest.icons) ? manifest.icons : [];
+const has192Icon = manifestIcons.some(icon => String(icon.sizes || '').split(/\\s+/).includes('192x192'));
+const has512Icon = manifestIcons.some(icon => String(icon.sizes || '').split(/\\s+/).includes('512x512'));
+const iconsExist = manifestIcons.every(icon =>
+  typeof icon.src === 'string' && fs.existsSync(path.resolve(root, icon.src.replace(/^\\.\\//, '')))
+);
+if (has192Icon && has512Icon && iconsExist) {
+  pass('The installable app manifest points to real 192px and 512px icons');
+} else {
+  fail('The app manifest must provide existing 192px and 512px icons');
+}
+
+if (/npmCommand\\.Source ci --include=dev/.test(windowsBuilder) &&
+    windowsBuilder.includes('Node.js 22 or newer is required') &&
+    !/KashKool v(?:7[0-9]|8[0-5])/.test(windowsLauncher)) {
+  pass('The Windows installer uses the lockfile and current runtime requirements');
+} else {
+  fail('The Windows installer must use npm ci and contain no stale preview version');
+}
+
+if (readme.startsWith('# KashKool') && releaseChecklist.includes('Manual release checks')) {
+  pass('The release has user documentation and a manual acceptance checklist');
+} else {
+  fail('README.md and RELEASE_CHECKLIST.md must be present for a release');
+}
 
 const localReferences = [
   ...indexHtml.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi),
@@ -162,6 +214,11 @@ else fail('The rules shown inside the app differ from firestore.rules; run node 
 
 /* --- offline shell ----------------------------------------------------- */
 const serviceWorker = read('kashkool-sw.js');
+if (serviceWorker.includes(`const CACHE_NAME = 'kashkool-shell-${packageJson.version}'`)) {
+  pass('The service worker cache version matches the application release');
+} else {
+  fail('The service worker cache version must match package.json');
+}
 const cachedFiles = new Set();
 for (const match of serviceWorker.matchAll(/'(\.\/[^']+)'/g)) cachedFiles.add(match[1].replace(/^\.\//, ''));
 const shellReferences = localReferences
