@@ -17,6 +17,9 @@ KashKool brings a student's weekly schedule, lessons, homework, exams, focus ses
 - [الدليل العربي](README_AR.md)
 - [Release checklist](RELEASE_CHECKLIST.md)
 - [Changelog](CHANGELOG.md)
+- [Support](SUPPORT.md)
+- [Security reporting](SECURITY.md)
+- [Privacy policy maintainer draft — not a user-facing policy](docs/PRIVACY_POLICY_DRAFT.md)
 
 ## Development
 
@@ -47,7 +50,7 @@ npm run dist:win
 
 ## Release status
 
-The `1.0.0` version line is being prepared on the `release/1.0.0-foundation` branch. A version number in source code is not proof that a public release has shipped. The `v1.0.0` tag and public release should only be created after the automated checks and the manual acceptance checklist have passed.
+The `1.0.0` version line is being prepared on the `release/1.0.0-foundation` branch. A version number in source code is not proof that a public release has shipped. The `v1.0.0` tag and public release should only be created after the automated checks and the manual acceptance checklist have passed. The repository still needs a maintainer-selected license, an approved public privacy notice and terms, an account/data deletion process, and a confirmed support contact.
 
 The tag workflow creates a **draft GitHub Release** with the Windows installer, a web bundle, and SHA-256 checksums. A maintainer must review and publish that draft deliberately.
 
