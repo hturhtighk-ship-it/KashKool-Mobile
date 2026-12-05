@@ -212,6 +212,55 @@ const rulesSync = spawnSync(process.execPath, [path.join(root, 'scripts', 'sync-
 if (rulesSync.status === 0) pass('The rules shown inside the app match firestore.rules');
 else fail('The rules shown inside the app differ from firestore.rules; run node scripts/sync-rules-in-app.cjs');
 
+/* --- first-release data safety ----------------------------------------- */
+const backupValidator = read('assets/js/00-v1-backup-validation.js');
+const backupTests = read('tests/unit/backup-validation.test.cjs');
+const syncCore = read('assets/js/17-v38-sync-core.js');
+const syncTests = read('tests/unit/sync-core.test.cjs');
+const backupScriptIndex = indexHtml.indexOf('assets/js/00-v1-backup-validation.js');
+const appCoreIndex = indexHtml.indexOf('assets/js/01-app-core.js');
+const syncCoreIndex = indexHtml.indexOf('assets/js/17-v38-sync-core.js');
+const cloudAccountsIndex = indexHtml.indexOf('assets/js/18-cloud-accounts-v1.js');
+
+if (backupValidator.includes('function validate(backup)') &&
+    coreJs.includes('KashKoolBackupValidator.validate(obj)') &&
+    coreJs.includes('maxBytes = 25 * 1024 * 1024') &&
+    backupTests.includes('rejects malformed optional sections') &&
+    backupScriptIndex !== -1 && appCoreIndex !== -1 && backupScriptIndex < appCoreIndex) {
+  pass('Backup restore validates the complete envelope before changing state and is size limited');
+} else {
+  fail('Backup restore must validate its payload before app initialization and include malformed-file tests');
+}
+
+if (syncCore.includes('function isScopedKey') &&
+    syncCore.includes('function compare') &&
+    syncCore.includes('function makeLocalWrite') &&
+    cloudJs.includes('KashKoolSyncCore.compare') &&
+    syncTests.includes('newer local deletion wins') &&
+    syncCoreIndex !== -1 && cloudAccountsIndex !== -1 && syncCoreIndex < cloudAccountsIndex) {
+  pass('Cloud sync uses the tested version-aware merge core before account initialization');
+} else {
+  fail('Cloud sync must load its tested merge core before account initialization');
+}
+
+if (cloudJs.includes('decision.localWins') &&
+    cloudJs.includes('item.deleted') &&
+    cloudJs.includes('GLOBAL_SYNC_KEYS') &&
+    syncTests.includes('account records are scoped to their owner')) {
+  pass('Cloud sync protects account boundaries and carries deletion tombstones');
+} else {
+  fail('Cloud sync must preserve deletion tombstones and enforce account-scoped keys');
+}
+
+if (releaseChecklist.includes('بوابة المسؤولية والخصوصية والدعم') &&
+    fs.existsSync(path.join(root, 'SECURITY.md')) &&
+    fs.existsSync(path.join(root, 'SUPPORT.md')) &&
+    fs.existsSync(path.join(root, 'docs', 'PRIVACY_POLICY_DRAFT.md'))) {
+  pass('The release includes security, support, and privacy review documentation');
+} else {
+  fail('The release must include security, support, and privacy review documentation');
+}
+
 /* --- offline shell ----------------------------------------------------- */
 const serviceWorker = read('kashkool-sw.js');
 if (serviceWorker.includes(`const CACHE_NAME = 'kashkool-shell-${packageJson.version}'`)) {
