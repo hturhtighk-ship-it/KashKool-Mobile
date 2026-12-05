@@ -38,6 +38,7 @@ const SHELL_FILES = [
   './assets/js/15-v35-motion-studio-js.js',
   './assets/js/16-v36-structural-theme-controller.js',
   './assets/js/17-v37-complete.js',
+  './assets/js/17-v38-sync-core.js',
   './assets/js/18-cloud-accounts-v1.js',
   './assets/js/19-v42-theme-interactions.js',
   './assets/js/20-v43-theme-motion-js.js',
