@@ -85,7 +85,6 @@ const has512Icon = manifestIcons.some(icon => String(icon.sizes || '').includes(
 const iconsExist = manifestIcons.every(icon =>
   typeof icon.src === 'string' && fs.existsSync(path.resolve(root, icon.src))
 );
-);
 if (has192Icon && has512Icon && iconsExist) {
   pass('The installable app manifest points to real 192px and 512px icons');
 } else {
