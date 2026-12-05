@@ -10346,6 +10346,48 @@
         remaining: (pomo && pomo.remaining) || 0,
       };
     },
+    /* Starts the configured Pomodoro for a planned study block. It only
+       starts from an idle work phase; active or paused work is preserved. */
+    startStudySession: function (subjectId) {
+      var gate = window.KashKoolMind && window.KashKoolMind.studySessionGate;
+      var timer = {
+        running: !!(pomo && pomo.running),
+        mode: (pomo && pomo.mode) || 'work',
+        total: (pomo && pomo.total) || 0,
+        remaining: (pomo && pomo.remaining) || 0,
+        loggedSec: (pomo && pomo.loggedSec) || 0,
+      };
+      var decision = typeof gate === 'function'
+        ? gate(timer)
+        : timer.running
+          ? { ok: false, reason: 'running' }
+          : timer.mode !== 'work'
+            ? { ok: false, reason: 'break' }
+            : timer.total > 0 && timer.remaining < timer.total - 1 || timer.loggedSec > 0
+              ? { ok: false, reason: 'paused' }
+              : { ok: true, reason: 'ready' };
+
+      if (!decision.ok) {
+        setActiveView('pomo');
+        return decision;
+      }
+
+      var chosenSubject = String(subjectId || '').trim();
+      if (chosenSubject && !state.subjects.some(function (subject) {
+        return String(subject.id) === chosenSubject;
+      })) {
+        return { ok: false, reason: 'subject-missing' };
+      }
+
+      savePomoSubject(chosenSubject);
+      pomo.mode = 'work';
+      pomo.total = pomoDurationSec('work');
+      pomo.remaining = pomo.total;
+      pomo.loggedSec = 0;
+      setActiveView('pomo');
+      pomoStart();
+      return { ok: true, reason: 'started' };
+    },
     getActiveTaskId: function () {
       try {
         return localStorage.getItem(scopedKey('kashkool.track.activeTask.v1')) || '';

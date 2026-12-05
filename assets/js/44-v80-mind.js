@@ -153,6 +153,16 @@
     return say(language, 'ضعيف', 'thin data');
   }
 
+  function studySessionGate(timer) {
+    timer = timer || {};
+    if (timer.running) return { ok: false, reason: 'running' };
+    if (timer.mode && timer.mode !== 'work') return { ok: false, reason: 'break' };
+    var total = toNumber(timer.total);
+    if (toNumber(timer.loggedSec) > 0 || (total > 0 && toNumber(timer.remaining) < total - 1))
+      return { ok: false, reason: 'paused' };
+    return { ok: true, reason: 'ready' };
+  }
+
   /* ==============================================================
      1. THE PACE — how long things really take you
      --------------------------------------------------------------
@@ -1445,6 +1455,17 @@
           var score = block.score == null ? '' : '<span class="kk-advisor-score">' + block.score + '</span>';
           var live = block.now ? '<span class="kk-advisor-now">' + (language === 'en' ? 'now' : 'دلوقتي') + '</span>' : '';
           var upcoming = block.next ? '<span class="kk-advisor-next">' + (language === 'en' ? 'next' : 'الجاي') + '</span>' : '';
+          var startStudy = block.kind === 'study'
+            ? '<button class="kkMind-startStudy" type="button" data-start-study data-subject-id="' +
+              esc(block.subjectId || '') +
+              '" title="' +
+              esc(language === 'en'
+                ? 'Start the current focus preset and record the time for this subject.'
+                : 'ابدأ جلسة التركيز الحالية وسجّل وقتها على المادة دي.') +
+              '">' +
+              (language === 'en' ? 'Start focus session' : 'ابدأ جلسة تركيز') +
+              '</button>'
+            : '';
           return (
             '<div class="kk-advisor-block" data-kind="' +
             esc(block.kind) +
@@ -1462,7 +1483,9 @@
             reasons +
             parts +
             score +
-            '</div></div></div>'
+            '</div>' +
+            startStudy +
+            '</div></div>'
           );
         })
         .join('');
@@ -2338,6 +2361,35 @@
         fixConflict(row.id);
       });
 
+      var planHost = $('kkMindPlan');
+      if (planHost && !planHost.__mindStartBound) {
+        planHost.__mindStartBound = true;
+        planHost.addEventListener('click', function (event) {
+          var button = event.target.closest ? event.target.closest('[data-start-study]') : null;
+          if (!button) return;
+
+          var core = window.KashKoolCore;
+          var result = core && typeof core.startStudySession === 'function'
+            ? core.startStudySession(button.getAttribute('data-subject-id') || '')
+            : { ok: false, reason: 'unavailable' };
+
+          if (result && result.ok) return;
+
+          if (core && typeof core.goTo === 'function') core.goTo('pomo');
+          var language = currentLanguage();
+          var message = result && result.reason === 'running'
+            ? (language === 'en' ? 'A focus session is already running. Finish it first.' : 'فيه جلسة شغالة بالفعل. خلّصها الأول.')
+            : result && result.reason === 'paused'
+              ? (language === 'en' ? 'Resume or reset your paused session first.' : 'كمّل الجلسة المتوقفة أو صفّرها الأول.')
+              : result && result.reason === 'break'
+                ? (language === 'en' ? 'Finish or skip the break first.' : 'خلّص وقت الراحة أو تخطّاه الأول.')
+                : result && result.reason === 'subject-missing'
+                  ? (language === 'en' ? 'Subject not found. Refresh the plan.' : 'المادة مش موجودة. حدّث الخطة.')
+                  : (language === 'en' ? 'Focus timer unavailable.' : 'المؤقّت مش متاح دلوقتي.');
+          notify(message);
+        });
+      }
+
       /* The promise button is drawn with the section, so the listener
          lives on the section itself and never gets lost. */
       var promiseHost = $('kkMindPromise');
@@ -2448,5 +2500,6 @@
     routeQuestion: routeQuestion,
     confidenceFor: confidenceFor,
     confidenceLabel: confidenceLabel,
+    studySessionGate: studySessionGate,
   };
 });

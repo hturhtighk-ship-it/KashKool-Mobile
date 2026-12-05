@@ -1,0 +1,53 @@
+/* ================================================================
+   KASHKOOL MIND — V85 ACTIONABLE STUDY PLAN
+   Give every planned study block a safe one-click path into the timer.
+   ================================================================ */
+
+.kkMind-startStudy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 35px;
+  width: max-content;
+  max-width: 100%;
+  margin-block-start: 9px;
+  padding: 7px 12px;
+  border: 1px solid color-mix(in srgb, var(--kk-signature, var(--mark)) 35%, var(--line));
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--kk-signature, var(--mark)) 9%, var(--paper));
+  color: var(--kk-signature, var(--mark));
+  font: inherit;
+  font-size: .73rem;
+  font-weight: 850;
+  line-height: 1.25;
+  cursor: pointer;
+  transition:
+    transform .16s ease,
+    border-color .16s ease,
+    background .16s ease,
+    box-shadow .16s ease;
+}
+.kkMind-startStudy::before {
+  content: "▶";
+  font-size: .62rem;
+}
+.kkMind-startStudy:hover {
+  transform: translateY(-1px);
+  border-color: var(--kk-signature, var(--mark));
+  background: color-mix(in srgb, var(--kk-signature, var(--mark)) 15%, var(--paper));
+  box-shadow: 0 6px 15px color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.kkMind-startStudy:active { transform: scale(.98); }
+.kkMind-startStudy:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--kk-signature, var(--mark)) 62%, transparent);
+  outline-offset: 3px;
+}
+@media (max-width: 520px) {
+  .kkMind-startStudy { min-height: 38px; padding-inline: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kkMind-startStudy { transition: none !important; }
+  .kkMind-startStudy:hover,
+  .kkMind-startStudy:active { transform: none; }
+}
