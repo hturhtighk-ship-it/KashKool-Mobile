@@ -1,0 +1,355 @@
+/* ================================================================
+   KASHKOOL MIND — V83 VISUAL POLISH
+   A calmer, more crafted interface without breaking theme identity.
+   ================================================================ */
+
+#view-mind { position: relative; isolation: isolate; }
+#view-mind::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -22px -12px auto;
+  height: 520px;
+  pointer-events: none;
+  opacity: .58;
+  background:
+    radial-gradient(ellipse at 8% 5%, color-mix(in srgb, var(--kk-signature, var(--mark)) 9%, transparent), transparent 34%),
+    radial-gradient(ellipse at 95% 15%, color-mix(in srgb, var(--kk-signature, var(--mark)) 7%, transparent), transparent 36%);
+}
+#view-mind > .block__head {
+  align-items: center;
+  margin-block-end: 20px;
+  padding-inline: 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#view-mind > .block__head::before { display: none; }
+#view-mind .kkMind-heading-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+}
+#view-mind .kkMind-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--kk-signature, var(--mark));
+  font-size: .65rem;
+  font-weight: 900;
+  letter-spacing: .13em;
+  line-height: 1.4;
+}
+#view-mind .kkMind-kicker::before {
+  content: "";
+  width: 18px;
+  height: 2px;
+  border-radius: 9px;
+  background: currentColor;
+  box-shadow: 0 0 10px color-mix(in srgb, currentColor 45%, transparent);
+}
+#view-mind > .block__head h3 {
+  margin: 0;
+  font-size: clamp(1.55rem, 2.5vw, 2.05rem);
+  line-height: 1.2;
+  letter-spacing: -.045em;
+}
+#view-mind > .block__head .hint {
+  max-width: 700px;
+  margin-block-start: 3px;
+  font-size: .8rem;
+  line-height: 1.75;
+}
+#view-mind .kkMind-refresh {
+  min-width: 104px;
+  min-height: 44px;
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: 0 7px 20px color-mix(in srgb, var(--ink) 6%, transparent);
+}
+#view-mind .kkMind-refresh:active { transform: translateY(1px) scale(.98); }
+
+.kkMind-room { gap: 17px; }
+.kkMind-hero {
+  min-height: 178px;
+  padding: clamp(22px, 3vw, 34px);
+  border-radius: 26px;
+  border-color: color-mix(in srgb, var(--kk-signature, var(--mark)) 25%, var(--line));
+  box-shadow:
+    0 20px 48px color-mix(in srgb, var(--ink) 8%, transparent),
+    inset 0 1px 0 color-mix(in srgb, white 38%, transparent);
+}
+.kkMind-hero::before {
+  opacity: .17;
+  background-size: 17px 17px;
+  mask-image: radial-gradient(ellipse at 100% 0%, #000 0%, transparent 78%);
+}
+.kkMind-hero::after {
+  content: "";
+  inset-block-start: auto;
+  inset-block-end: -78px;
+  inset-inline-end: 8%;
+  width: 230px;
+  height: 230px;
+  border: 1px solid color-mix(in srgb, var(--kk-signature, var(--mark)) 18%, transparent);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 17px color-mix(in srgb, var(--kk-signature, var(--mark)) 4%, transparent),
+    0 0 0 38px color-mix(in srgb, var(--kk-signature, var(--mark)) 3%, transparent);
+  transform: none;
+}
+.kkMind-hero__copy { gap: 10px; }
+.kkMind-hero__eyebrow {
+  padding: 6px 11px;
+  font-size: .72rem;
+  letter-spacing: .01em;
+}
+.kkMind-hero__copy b {
+  max-width: 620px;
+  font-size: clamp(1.2rem, 2vw, 1.62rem);
+  line-height: 1.42;
+}
+.kkMind-hero__copy span:last-child {
+  max-width: 540px;
+  line-height: 1.75;
+}
+.kkMind-hero__signal {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: max-content;
+  max-width: 100%;
+  margin-block-start: 2px;
+  color: var(--kk-signature, var(--mark));
+  font-size: .71rem;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+.kkMind-hero__signal::before {
+  content: "✧";
+  font-size: .9rem;
+}
+.kkMind-stats .kk-sync-cell {
+  position: relative;
+  min-height: 86px;
+  padding: 13px 14px;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--line) 75%, var(--kk-signature, var(--mark)) 25%);
+  border-radius: 17px;
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--paper) 93%, var(--kk-signature, var(--mark)) 7%), var(--paper));
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.kkMind-stats .kk-sync-cell::after {
+  content: "";
+  position: absolute;
+  inset-block: 14px;
+  inset-inline-end: 0;
+  width: 3px;
+  border-radius: 5px 0 0 5px;
+  background: var(--kk-signature, var(--mark));
+  opacity: .72;
+}
+.kkMind-stats .kk-sync-cell b {
+  font-size: clamp(1.15rem, 1.8vw, 1.5rem);
+  line-height: 1.1;
+}
+.kkMind-stats .kk-sync-cell span {
+  font-size: .68rem;
+  font-weight: 650;
+}
+
+.kkMind-card {
+  border-radius: 21px;
+  padding: 19px;
+  border-color: color-mix(in srgb, var(--line) 88%, var(--kk-signature, var(--mark)) 12%);
+  box-shadow:
+    0 8px 24px color-mix(in srgb, var(--ink) 5%, transparent),
+    inset 0 1px 0 color-mix(in srgb, white 28%, transparent);
+}
+.kkMind-card::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 20px;
+  width: 34px;
+  height: 2px;
+  border-radius: 0 0 5px 5px;
+  background: var(--kk-signature, var(--mark));
+  opacity: .7;
+}
+.kkMind-card__head {
+  gap: 12px;
+  padding-block-end: 12px;
+  border-color: color-mix(in srgb, var(--line) 70%, transparent);
+}
+.kkMind-card__head h4 { font-size: .98rem; }
+.kkMind-card__head h4::before {
+  width: 33px;
+  height: 33px;
+  border-radius: 11px;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 28%, transparent);
+}
+.kkMind-card__note { line-height: 1.8; }
+
+/* Plan rows read like a calm editorial timeline, not generic list items. */
+.kkMind-card--plan .kkMind-plan { gap: 10px; }
+.kkMind-card--plan .kk-advisor-block {
+  position: relative;
+  padding: 14px 15px;
+  border-radius: 16px;
+  background: linear-gradient(105deg, color-mix(in srgb, var(--kk-signature, var(--mark)) 4%, var(--paper-soft, var(--paper))), var(--paper-soft, var(--paper)));
+}
+.kkMind-card--plan .kk-advisor-block::before {
+  content: "";
+  position: absolute;
+  inset-block: 15px;
+  inset-inline-start: 0;
+  width: 3px;
+  border-radius: 0 4px 4px 0;
+  background: var(--kk-signature, var(--mark));
+  opacity: .65;
+}
+.kkMind-card--plan .kk-advisor-block__time {
+  min-width: 112px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  font-size: .77rem;
+}
+.kkMind-card--plan .kk-advisor-block__body > b { line-height: 1.6; }
+.kkMind-card--plan .kk-advisor-chip,
+.kkMind-card--plan .kk-advisor-part,
+.kkMind-card--plan .kk-advisor-score,
+.kkMind-card--plan .kk-advisor-now,
+.kkMind-card--plan .kk-advisor-next { border-radius: 999px; }
+
+.kkMind-hours,
+.kkMind-load__chart {
+  border-radius: 17px;
+  border-color: color-mix(in srgb, var(--line) 78%, var(--kk-signature, var(--mark)) 22%);
+}
+.kkMind-hour__bar,
+.kkMind-load__bar { transform-origin: center bottom; }
+.kkMind-hour:hover .kkMind-hour__bar,
+.kkMind-load__day:hover .kkMind-load__bar { transform: scaleX(1.08); }
+
+.kkMind-exam {
+  border-radius: 16px;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--kk-signature, var(--mark)) 4%, var(--paper-soft, var(--paper))), var(--paper-soft, var(--paper)));
+}
+.kkMind-exam__btn { border-radius: 11px; }
+.kkMind-conf {
+  padding: 4px 10px;
+  font-weight: 750;
+}
+.kkMind-memory__stat { border-radius: 16px; }
+.kkMind-memory__subject {
+  border-inline-start: 3px solid color-mix(in srgb, var(--kk-signature, var(--mark)) 48%, var(--line));
+}
+.kkMind-memory__subject > span { line-height: 1.6; }
+
+.kkMind-card--command-center {
+  border-width: 1px;
+  background:
+    radial-gradient(ellipse at 95% 0%, color-mix(in srgb, var(--kk-signature, var(--mark)) 17%, transparent), transparent 58%),
+    linear-gradient(145deg, color-mix(in srgb, var(--paper) 94%, var(--kk-signature, var(--mark)) 6%), var(--paper));
+}
+.kkMind-card--command-center .kkMind-card__head .hint {
+  padding: 5px 9px;
+  border: 1px solid color-mix(in srgb, var(--kk-signature, var(--mark)) 23%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kk-signature, var(--mark)) 8%, var(--paper));
+  color: var(--kk-signature, var(--mark));
+  font-size: .69rem;
+  font-weight: 750;
+}
+.kkMind-card--command-center .settingRow {
+  gap: 9px;
+  padding: 9px;
+  border-radius: 16px;
+}
+.kkMind-card--command-center .kk-brain-input {
+  min-height: 46px;
+  padding-inline: 13px;
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.kkMind-card--command-center .settingRow button {
+  min-width: 84px;
+  border-radius: 12px;
+}
+.kkMind-card--ask .kkMind-ask input { min-height: 46px; }
+.kkMind-card--ask .kkMind-ask button { min-width: 80px; }
+
+.kkMind-card--advice .kk-advisor-advice > * {
+  border-radius: 15px;
+  transition: transform .2s ease, border-color .2s ease;
+}
+.kkMind-card--advice .kk-advisor-advice > *:hover { transform: translateY(-1px); }
+.kkMind-card .kk-sync-empty {
+  padding: 17px;
+  border: 1px dashed color-mix(in srgb, var(--line) 75%, var(--kk-signature, var(--mark)) 25%);
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--paper-soft, var(--paper)) 72%, transparent);
+  line-height: 1.8;
+}
+.kkMind-card .kk-recovery-note:empty { display: none; }
+
+@media (max-width: 980px) {
+  .kkMind-room { gap: 14px; }
+  .kkMind-hero { gap: 18px; }
+}
+@media (max-width: 680px) {
+  #view-mind > .block__head {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+  }
+  #view-mind .kkMind-heading-copy { flex: 1 1 auto; }
+  #view-mind > .block__head h3 { font-size: 1.48rem; }
+  #view-mind > .block__head .hint { font-size: .75rem; }
+  #view-mind .kkMind-refresh {
+    min-width: 42px;
+    min-height: 42px;
+    padding-inline: 11px;
+  }
+  .kkMind-hero {
+    min-height: 0;
+    padding: 19px;
+    border-radius: 20px;
+  }
+  .kkMind-hero::after {
+    inset-inline-end: -85px;
+    inset-block-end: -110px;
+    width: 190px;
+    height: 190px;
+  }
+  .kkMind-hero__signal { font-size: .67rem; }
+  .kkMind-stats .kk-sync-cell { min-height: 76px; padding: 10px 12px; }
+  .kkMind-card { padding: 15px; border-radius: 18px; }
+  .kkMind-card::after { inset-inline-start: 16px; }
+  .kkMind-card__head { align-items: center; }
+  .kkMind-card--plan .kk-advisor-block { padding: 12px; }
+  .kkMind-card--command-center .settingRow { gap: 8px; }
+}
+@media (max-width: 390px) {
+  #view-mind .kkMind-kicker { font-size: .58rem; }
+  #view-mind > .block__head h3 { font-size: 1.32rem; }
+  .kkMind-card { padding: 13px; }
+  .kkMind-stats .kk-sync-cell b { font-size: 1.05rem; }
+  .kkMind-hero__signal { align-items: flex-start; line-height: 1.6; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #view-mind *,
+  #view-mind *::before,
+  #view-mind *::after { scroll-behavior: auto !important; }
+  .kkMind-hour:hover .kkMind-hour__bar,
+  .kkMind-load__day:hover .kkMind-load__bar,
+  .kkMind-card--advice .kk-advisor-advice > *:hover { transform: none; }
+}
