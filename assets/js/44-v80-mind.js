@@ -34,8 +34,51 @@
 
   var Advisor =
     (typeof module === 'object' && module.exports)
-      ? require('./43-v79-advisor.js')
+      ? require('./42-v78-advisor.js')
       : (root && root.KashKoolAdvisor) || null;
+
+  var Brain =
+    (typeof module === 'object' && module.exports)
+      ? require('./43-v79-brain.js')
+      : (root && root.KashKoolBrain) || null;
+
+  /* ==============================================================
+     ONE DOOR, TWO MINDS
+     --------------------------------------------------------------
+     The room has one question box. A sentence that asks goes to the
+     models of the day (how much time, when to study, how ready you
+     are). A sentence that commands goes to the command brain, which
+     understands "add an exam on Thursday at five" and proposes it.
+
+     The split is decided by one pure function, so the same rule
+     runs in the browser and in the tests.
+     ============================================================== */
+
+  /* The intents that mean "write something", not "tell me something". */
+  var COMMAND_INTENTS = {
+    'add-exam': 1,
+    'add-homework': 1,
+    'add-appointment': 1,
+    prep: 1,
+    'grade-target': 1,
+  };
+
+  function routeQuestion(text, options) {
+    options = options || {};
+    var question = String(text == null ? '' : text).trim();
+    if (!question) return { kind: 'none', intent: 'unknown' };
+    if (!Brain || typeof Brain.parseCommand !== 'function') {
+      return { kind: 'question', intent: 'unknown' };
+    }
+    var command = Brain.parseCommand(question, {
+      now: options.now,
+      language: options.language,
+      subjects: options.subjects || [],
+    });
+    var intent = command && command.intent ? command.intent : 'unknown';
+    if (COMMAND_INTENTS[intent]) return { kind: 'command', intent: intent, command: command };
+    return { kind: 'question', intent: intent, command: command };
+  }
 
   /* ---- small helpers ---------------------------------------------------- */
 
@@ -1896,10 +1939,87 @@
 
     function ask(question) {
       var context = buildMind();
+      /* One door: a command goes to the command brain, a question is
+         answered here from the numbers of the day. */
+      var route = routeQuestion(question, {
+        now: context.now,
+        language: context.language,
+        subjects: context.data.subjects || [],
+      });
+      if (route.kind === 'command' && typeof window !== 'undefined' && window.KashKoolBrain) {
+        var brain = window.KashKoolBrain;
+        var result = brain.ask(question, {
+          data: context.data,
+          now: context.now,
+          language: context.language,
+        });
+        renderBrainAnswer(result, context.language);
+        return { kind: 'command', intent: route.intent, result: result };
+      }
       var item = answer(question, context);
       lastAnswers.push(item);
       renderAnswers(context);
       return item;
+    }
+
+    /* The command brain writes its own answer, with its own proposal
+       and its own confirmation. The room only gives it the floor. */
+    function renderBrainAnswer(result, language) {
+      var host = $('kkBrainOut');
+      if (!host || !result) return;
+      var html = '<b class="kk-brain-head">' + esc(result.headline) + '</b>';
+      if (result.lines && result.lines.length) {
+        html +=
+          '<ul class="kk-brain-lines">' +
+          result.lines
+            .map(function (line) {
+              return '<li>' + esc(line.text) + (line.reason ? '<small>' + esc(line.reason) + '</small>' : '') + '</li>';
+            })
+            .join('') +
+          '</ul>';
+      }
+      if (result.warnings && result.warnings.length) {
+        html +=
+          '<ul class="kk-brain-warn">' +
+          result.warnings.map(function (warning) { return '<li>' + esc(warning) + '</li>'; }).join('') +
+          '</ul>';
+      }
+      if (result.proposal && result.proposal.actions.length) {
+        html +=
+          '<button class="primary" type="button" id="kkBrainConfirm">' +
+          esc(language === 'en' ? 'Do it (' + result.proposal.actions.length + ')' : 'نفّذ (' + result.proposal.actions.length + ')') +
+          '</button>';
+      }
+      host.innerHTML = html;
+      var confirm = $('kkBrainConfirm');
+      if (confirm) {
+        confirm.addEventListener('click', function () {
+          if (confirm.dataset.confirmed !== 'yes') {
+            confirm.dataset.confirmed = 'yes';
+            confirm.textContent = language === 'en' ? 'Press again to confirm' : 'اضغط تاني للتأكيد';
+            window.setTimeout(function () {
+              confirm.dataset.confirmed = 'no';
+              confirm.textContent = language === 'en' ? 'Do it (' + result.proposal.actions.length + ')' : 'نفّذ (' + result.proposal.actions.length + ')';
+            }, 12000);
+            return;
+          }
+          confirm.dataset.confirmed = 'no';
+          var count = window.KashKoolBrain.execute(result.proposal, window.KashKoolCore);
+          host.innerHTML =
+            '<b class="kk-brain-head">' +
+            esc(
+              count
+                ? language === 'en'
+                  ? count + ' change(s) done.'
+                  : 'تم تنفيذ ' + count + ' عملية.'
+                : language === 'en'
+                  ? 'Nothing changed.'
+                  : 'مفيش حاجة اتغيّرت.',
+            ) +
+            '</b>';
+          renderMind();
+        });
+      }
     }
 
     /* ---- binding -------------------------------------------------------- */
@@ -2088,6 +2208,7 @@
     conflictFix: conflictFix,
     promiseState: promiseState,
     answer: answer,
+    routeQuestion: routeQuestion,
     confidenceFor: confidenceFor,
     confidenceLabel: confidenceLabel,
   };

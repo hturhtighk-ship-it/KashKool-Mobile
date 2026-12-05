@@ -15,6 +15,7 @@ const SHELL_FILES = [
   './assets/css/kashkool-v78.css',
   './assets/css/kashkool-advisor.css',
   './assets/css/kashkool-mind.css',
+  './assets/css/kashkool-brain.css',
   './assets/js/00-bootstrap.js',
   './assets/js/01-app-core.js',
   './assets/js/02-motion-v2-js.js',
@@ -57,7 +58,8 @@ const SHELL_FILES = [
   './assets/js/39-v78-focus-intelligence.js',
   './assets/js/40-v78-reminder-scheduler.js',
   './assets/js/41-v78-sync-center.js',
-  './assets/js/43-v79-advisor.js',
+  './assets/js/42-v78-advisor.js',
+  './assets/js/43-v79-brain.js',
   './assets/js/44-v80-mind.js',
   './assets/js/99-notifications.js',
 ];

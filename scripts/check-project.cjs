@@ -185,9 +185,9 @@ if (indexHtml.includes('assets/js/39-v78-focus-intelligence.js') &&
   fail('The focus intelligence, reminder scheduler or sync centre script is not linked in index.html');
 }
 
-const advisorJs = read('assets/js/43-v79-advisor.js');
+const advisorJs = read('assets/js/42-v78-advisor.js');
 const mindJs = read('assets/js/44-v80-mind.js');
-if (indexHtml.includes('assets/js/43-v79-advisor.js') &&
+if (indexHtml.includes('assets/js/42-v78-advisor.js') &&
     indexHtml.includes('assets/js/44-v80-mind.js') &&
     indexHtml.includes('assets/css/kashkool-mind.css') &&
     advisorJs.includes('KashKoolAdvisor') &&
@@ -240,6 +240,43 @@ if (mindJs.includes('applyPlan') && mindJs.includes('prepExam') && mindJs.includ
   pass('The mind can act on the plan, and every action asks for a second confirmation');
 } else {
   fail('The mind must be able to apply the plan and every action must ask twice');
+}
+
+const brainJs = read('assets/js/43-v79-brain.js');
+if (indexHtml.includes('assets/js/43-v79-brain.js') &&
+    indexHtml.includes('assets/css/kashkool-brain.css') &&
+    indexHtml.includes('kkBrainInput') &&
+    brainJs.includes('KashKoolBrain') &&
+    brainJs.includes('module.exports') &&
+    coreJs.includes('addHomework') &&
+    coreJs.includes('addExam')) {
+  pass('The brain is loaded, styled, and writes only through the same records as the dialogs');
+} else {
+  fail('The brain script, its style, its input box, or the homework/exam write access is missing');
+}
+
+if (!/\b(fetch|XMLHttpRequest|sendBeacon|WebSocket)\b/.test(brainJs)) {
+  pass('The brain keeps everything on the device (no network calls)');
+} else {
+  fail('The brain must not make network calls');
+}
+
+/* The two minds live in one room now: the command brain sits inside the
+   mind view, not in the settings, and it shares the one engine. */
+const mindView = indexHtml.slice(indexHtml.indexOf('id="view-mind"'));
+const brainCard = mindView.indexOf('kkBrainInput');
+if (brainCard !== -1 && !indexHtml.slice(0, indexHtml.indexOf('id="view-mind"')).includes('kkBrainInput')) {
+  pass('The command brain moved out of the settings into the mind room');
+} else {
+  fail('The command brain must live in the mind room, not in the settings');
+}
+
+if (brainJs.includes("require('./42-v78-advisor.js')") &&
+    mindJs.includes("require('./42-v78-advisor.js')") &&
+    !fs.existsSync(path.join(root, 'assets', 'js', '43-v79-advisor.js'))) {
+  pass('Both minds read one engine, and there is no second copy of it');
+} else {
+  fail('The brain and the mind must both read assets/js/42-v78-advisor.js');
 }
 
 if (notificationJs.includes('KashKoolReminderSchedule') &&

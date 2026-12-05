@@ -48,6 +48,7 @@
 <link rel="stylesheet" href="./assets/css/kashkool-v78.css">
 <link rel="stylesheet" href="./assets/css/kashkool-advisor.css">
 <link rel="stylesheet" href="./assets/css/kashkool-mind.css">
+<link rel="stylesheet" href="./assets/css/kashkool-brain.css">
 
 
 
@@ -338,6 +339,16 @@
             <button class="primary" type="button" id="kkMindAskBtn">اسأل</button>
           </div>
           <div id="kkMindAnswers"></div>
+        </section>
+
+        <section class="kkMind-card kkMind-card--commands" id="kk-brain-card">
+          <div class="kkMind-card__head">
+            <h4>عقل الأوامر</h4>
+            <span class="hint">اكتب بالعربي زي ما بتتكلم</span>
+          </div>
+          <p class="kkMind-card__note">«ضيف امتحان فيزياء الخميس الساعة 5» · «عندي حصة من 4 ل 6 يوم الأحد» · «جهزلي للامتحان» · «جبت 70 من 100 وزنها 40 وعايز 90». العقل بيقترح، وإنت اللي بتأكّد.</p>
+          <div class="settingRow"><input type="text" id="kkBrainInput" class="kk-brain-input" autocomplete="off" maxlength="200" placeholder="اكتب طلبك هنا"><button class="primary" type="button" id="kkBrainAsk">اسأل</button></div>
+          <div class="kk-brain-out" id="kkBrainOut" aria-live="polite"></div>
         </section>
 
         <section class="kkMind-card">
@@ -841,9 +852,8 @@
           <div class="kk-focus-days" id="kkFocusDays"></div>
         </article>
         <article class="settingCard wide" id="kk-advisor-card">
-          <h4 id="kk-advisor-title">العقل المساعد</h4>
-          <p id="kk-advisor-desc">اتنقل لصفحته الخاصة: يقرأ جدولك وجلسات تركيزك، ويخطّط أسبوعك، ويقول لك إيه الأول وإيه الجاي وليه.</p>
-          <div class="settingActions">
+          <h4 id="kk-advisor-title">العقل</h4>
+          <p id="kk-advisor-desc">اتنقل لصفحته الخاصة: يقرأ جدولك وجلسات تركيزك، ويخطّط أسبوعك، ويقول لك إيه الأول وإيه الجاي وليه. ومن جوّه تقدر تسأل بالعربي: «ضيف امتحان فيزياء الخميس الساعة 5» · «جهزلي للامتحان» · «جبت 70 من 100 وزنها 40 وعايز 90». كل حاجة بتقترح، وانت اللي بتأكد.</p>          <div class="settingActions">
             <button class="primary" type="button" id="kkAdvisorOpen">افتح العقل</button>
           </div>
           <p class="kk-recovery-note" id="kkAdvisorNote"></p>
@@ -1532,7 +1542,8 @@ service cloud.firestore {
   <script src="./assets/js/39-v78-focus-intelligence.js"></script>
 <script src="./assets/js/40-v78-reminder-scheduler.js"></script>
 <script src="./assets/js/41-v78-sync-center.js"></script>
-<script src="./assets/js/43-v79-advisor.js"></script>
+<script src="./assets/js/42-v78-advisor.js"></script>
+<script src="./assets/js/43-v79-brain.js"></script>
 <script src="./assets/js/44-v80-mind.js"></script>
 <script src="./assets/js/99-notifications.js"></script>
 </body>

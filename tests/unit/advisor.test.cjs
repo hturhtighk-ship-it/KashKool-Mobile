@@ -11,7 +11,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const Advisor = require('../../assets/js/43-v79-advisor.js');
+const Advisor = require('../../assets/js/42-v78-advisor.js');
 
 // Tuesday 10 March 2026, 09:00 local time.
 const NOW = new Date(2026, 2, 10, 9, 0, 0);

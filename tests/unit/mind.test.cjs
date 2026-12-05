@@ -12,7 +12,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const Mind = require('../../assets/js/44-v80-mind.js');
-const Advisor = require('../../assets/js/43-v79-advisor.js');
+const Advisor = require('../../assets/js/42-v78-advisor.js');
 
 // Tuesday 10 March 2026, 09:00 local time.
 const NOW = new Date(2026, 2, 10, 9, 0, 0);
@@ -358,4 +358,31 @@ test('the confidence grows with the amount of evidence behind it', () => {
   assert.equal(Mind.confidenceFor(5).level, 'medium');
   assert.equal(Mind.confidenceFor(30).level, 'high');
   assert.equal(Mind.confidenceLabel({ level: 'high' }, 'ar'), 'مؤكد');
+});
+
+test('one box, two minds: a question stays a question', () => {
+  const route = Mind.routeQuestion('معاي كام وقت؟', { now: NOW, language: 'ar', subjects: [] });
+  assert.equal(route.kind, 'question');
+  const hour = Mind.routeQuestion('امتى أحسن وقت أذاكر فيه؟', { now: NOW, language: 'ar', subjects: [] });
+  assert.equal(hour.kind, 'question');
+  const priority = Mind.routeQuestion('ايه أهم حاجة دلوقتي؟', { now: NOW, language: 'ar', subjects: [] });
+  assert.equal(priority.kind, 'question');
+});
+
+test('one box, two minds: a sentence that writes goes to the command brain', () => {
+  const subjects = [{ id: 's1', name: 'الفيزياء' }];
+  const exam = Mind.routeQuestion('ضيف امتحان فيزياء الخميس الساعة 5', { now: NOW, language: 'ar', subjects });
+  assert.equal(exam.kind, 'command');
+  assert.equal(exam.intent, 'add-exam');
+  const homework = Mind.routeQuestion('ضيف واجب رياضيات بكرة', { now: NOW, language: 'ar', subjects });
+  assert.equal(homework.kind, 'command');
+  assert.equal(homework.intent, 'add-homework');
+  const prep = Mind.routeQuestion('جهزلي للامتحان', { now: NOW, language: 'ar', subjects });
+  assert.equal(prep.kind, 'command');
+  assert.equal(prep.intent, 'prep');
+});
+
+test('one box, two minds: an empty sentence asks nothing', () => {
+  assert.equal(Mind.routeQuestion('', { now: NOW, language: 'ar' }).kind, 'none');
+  assert.equal(Mind.routeQuestion('   ', { now: NOW, language: 'ar' }).kind, 'none');
 });

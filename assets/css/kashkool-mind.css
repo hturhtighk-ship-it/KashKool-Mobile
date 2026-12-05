@@ -486,3 +486,27 @@
     width: 100%;
   }
 }
+
+/* --- the command brain lives in the room now ------------------------- */
+.kkMind-card--commands {
+  border-style: dashed;
+}
+.kkMind-card--commands .kkMind-card__head .hint {
+  opacity: 0.75;
+  font-size: 0.82rem;
+}
+.kkMind-card--commands .settingRow {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.kkMind-card--commands .kk-brain-input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+.kkMind-card--commands .kk-brain-out {
+  margin-block-start: 4px;
+}
+.kkMind-card--commands .kk-brain-out > button {
+  align-self: flex-start;
+}
