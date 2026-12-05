@@ -186,10 +186,14 @@ if (indexHtml.includes('assets/js/39-v78-focus-intelligence.js') &&
 }
 
 const advisorJs = read('assets/js/42-v78-advisor.js');
+const mindJs = read('assets/js/44-v80-mind.js');
 if (indexHtml.includes('assets/js/42-v78-advisor.js') &&
-    indexHtml.includes('assets/css/kashkool-advisor.css') &&
+    indexHtml.includes('assets/js/44-v80-mind.js') &&
+    indexHtml.includes('assets/css/kashkool-mind.css') &&
     advisorJs.includes('KashKoolAdvisor') &&
+    mindJs.includes('KashKoolMind') &&
     advisorJs.includes('module.exports') &&
+    mindJs.includes('module.exports') &&
     coreJs.includes('addScheduleEntry')) {
   pass('The advisor mind is loaded, styled, and can write to the schedule');
 } else {
@@ -201,6 +205,41 @@ if (advisorJs.includes('weights') && advisorJs.includes('urgency') && advisorJs.
   pass('The advisor scores every task with the three documented factors');
 } else {
   fail('The advisor must score tasks with urgency, weight and fit');
+}
+
+if (advisorJs.includes('busyUntilToday') && advisorJs.includes('suggestNextSlot') &&
+    advisorJs.includes('planWeek') && advisorJs.includes('pickNext')) {
+  pass('The advisor knows the time already spent, the week, and the next free window');
+} else {
+  fail('The advisor must read the recorded focus time, plan the week and offer the next slot');
+}
+
+if (advisorJs.includes('no-tasks') && advisorJs.includes('risk-miss') && advisorJs.includes('exam-after')) {
+  pass('The advisor tells apart an empty app from a full one, and warns about work without a room');
+} else {
+  fail('The advisor must separate the empty case and report work that has no room');
+}
+
+if (mindJs.includes('paceModel') && mindJs.includes('hourProfile') && mindJs.includes('subjectLoad') &&
+    mindJs.includes('forecast') && mindJs.includes('examReadiness') && mindJs.includes('conflictFix') &&
+    mindJs.includes('promiseState') && mindJs.includes('answer')) {
+  pass('The mind reads the recorded rounds into a pace, an hour map, a load, a forecast, a readiness and a promise');
+} else {
+  fail('The mind must compute the pace, the hour map, the load, the forecast, the readiness, the clash and the promises');
+}
+
+if (indexHtml.includes('id="view-mind"') && indexHtml.includes('data-view="mind"') &&
+    mindJs.includes('kkMindHours') && mindJs.includes('kkMindReadiness') && mindJs.includes('kkMindAskInput')) {
+  pass('The mind has its own room with the hour map, the readiness and the question box');
+} else {
+  fail('The mind must own a view with the hour map, the readiness gauges and the question box');
+}
+
+if (mindJs.includes('applyPlan') && mindJs.includes('prepExam') && mindJs.includes('fixConflict') &&
+    mindJs.includes('Press again to confirm') && coreJs.includes('removeScheduleEntry')) {
+  pass('The mind can act on the plan, and every action asks for a second confirmation');
+} else {
+  fail('The mind must be able to apply the plan and every action must ask twice');
 }
 
 const brainJs = read('assets/js/43-v79-brain.js');
@@ -220,6 +259,24 @@ if (!/\b(fetch|XMLHttpRequest|sendBeacon|WebSocket)\b/.test(brainJs)) {
   pass('The brain keeps everything on the device (no network calls)');
 } else {
   fail('The brain must not make network calls');
+}
+
+/* The two minds live in one room now: the command brain sits inside the
+   mind view, not in the settings, and it shares the one engine. */
+const mindView = indexHtml.slice(indexHtml.indexOf('id="view-mind"'));
+const brainCard = mindView.indexOf('kkBrainInput');
+if (brainCard !== -1 && !indexHtml.slice(0, indexHtml.indexOf('id="view-mind"')).includes('kkBrainInput')) {
+  pass('The command brain moved out of the settings into the mind room');
+} else {
+  fail('The command brain must live in the mind room, not in the settings');
+}
+
+if (brainJs.includes("require('./42-v78-advisor.js')") &&
+    mindJs.includes("require('./42-v78-advisor.js')") &&
+    !fs.existsSync(path.join(root, 'assets', 'js', '43-v79-advisor.js'))) {
+  pass('Both minds read one engine, and there is no second copy of it');
+} else {
+  fail('The brain and the mind must both read assets/js/42-v78-advisor.js');
 }
 
 if (notificationJs.includes('KashKoolReminderSchedule') &&

@@ -196,12 +196,20 @@ test('the advisor reports homework that is already late', () => {
 test('an exam that is close gets a review block, and the advisor stays quiet about it', () => {
   const data = { exams: [{ id: 'x1', title: 'امتحان', date: '2026-03-11', time: '09:00' }] };
   const tasks = Advisor.collectTasks(data, { now: NOW });
-  const plan = Advisor.planDay(tasks, { now: NOW, day: TUESDAY, capacityMinutes: 240 });
-  const review = plan.blocks.find((block) => block.type === 'exam-prep');
+  const week = Advisor.planWeek(tasks, { now: NOW, capacityMinutes: 240 });
+  const tomorrow = week.days[1];
+  assert.equal(tomorrow.date, '2026-03-11');
+  const review = tomorrow.plan.blocks.find((block) => block.type === 'exam-prep');
   assert.ok(review);
   assert.equal(review.sourceId, 'exam:x1');
 
-  const advice = Advisor.advise({ tasks: tasks, plan: plan, now: NOW, language: 'ar' });
+  const advice = Advisor.advise({
+    tasks: tasks,
+    plan: week.days[0].plan,
+    week: week,
+    now: NOW,
+    language: 'ar',
+  });
   assert.equal(advice.some((item) => item.code === 'exam-unplanned'), false);
 });
 
@@ -242,16 +250,45 @@ test('an exam that already happened is never reviewed again', () => {
 test('an exam with no room for a review is reported', () => {
   const data = { exams: [{ id: 'x1', title: 'امتحان', date: '2026-03-11', time: '09:00' }] };
   const tasks = Advisor.collectTasks(data, { now: NOW });
-  const plan = Advisor.planDay(tasks, { now: NOW, day: TUESDAY, capacityMinutes: 0 });
-  const advice = Advisor.advise({ tasks: tasks, plan: plan, now: NOW, language: 'ar' });
+  const week = Advisor.planWeek(tasks, { now: NOW, capacityMinutes: 0 });
+  const advice = Advisor.advise({
+    tasks: tasks,
+    plan: week.days[0].plan,
+    week: week,
+    now: NOW,
+    language: 'ar',
+  });
   const unplanned = advice.find((item) => item.code === 'exam-unplanned');
   assert.ok(unplanned);
   assert.equal(unplanned.severity, 'high');
 });
 
-test('the advisor says everything is fine when nothing is wrong', () => {
+test('an app with nothing in it says so, and does not pretend everything is fine', () => {
   const tasks = Advisor.collectTasks({}, { now: NOW });
   const plan = Advisor.planDay(tasks, { now: NOW, day: TUESDAY });
+  const advice = Advisor.advise({ tasks: tasks, plan: plan, now: NOW, language: 'en' });
+  assert.equal(advice.length, 1);
+  assert.equal(advice[0].code, 'no-tasks');
+  assert.match(advice[0].body, /subject/);
+});
+
+test('an app that has subjects but no homework asks for the first piece of work', () => {
+  const data = { subjects: [{ id: 's1', name: 'الرياضيات' }] };
+  const tasks = Advisor.collectTasks(data, { now: NOW });
+  const plan = Advisor.planDay(tasks, { now: NOW, day: TUESDAY });
+  const advice = Advisor.advise({ tasks: tasks, plan: plan, now: NOW, language: 'en', data: data });
+  assert.equal(advice.length, 1);
+  assert.equal(advice[0].code, 'no-tasks');
+  assert.match(advice[0].title, /homework/i);
+});
+
+test('a day that is truly clear says everything is in order', () => {
+  const data = {
+    entries: [{ id: 'e1', day: TUESDAY, from: '10:00', to: '11:00', title: 'رياضيات' }],
+    homework: [{ id: 'h1', due: TODAY, title: 'واجب', subjectId: 's1' }],
+  };
+  const tasks = Advisor.collectTasks(data, { now: NOW });
+  const plan = Advisor.planDay(tasks, { now: NOW, day: TUESDAY, capacityMinutes: 240 });
   const advice = Advisor.advise({ tasks: tasks, plan: plan, now: NOW, language: 'en' });
   assert.equal(advice.length, 1);
   assert.equal(advice[0].code, 'all-clear');
@@ -302,4 +339,199 @@ test('the clock helpers read and write the twenty four hour day', () => {
   assert.equal(Advisor.parseClock('', 480), 480);
   assert.equal(Advisor.formatClock(570), '09:30');
   assert.equal(Advisor.formatClock(0), '00:00');
+});
+
+/* --- v79: the advisor that knows your day ------------------------------- */
+
+test('the advisor reads the end of the last focus round of today', () => {
+  const sessions = [
+    { endedAt: new Date(2026, 2, 10, 8, 30, 0).getTime(), actualMinutes: 25 },
+    { endedAt: new Date(2026, 2, 10, 10, 15, 0).getTime(), actualMinutes: 25 },
+    { endedAt: new Date(2026, 2, 9, 21, 0, 0).getTime(), actualMinutes: 25 },
+  ];
+  assert.equal(Advisor.busyUntilToday(sessions, NOW), 10 * 60 + 15);
+  assert.equal(Advisor.busyUntilToday([], NOW), 0);
+});
+
+test('the plan never offers a time the learner already spent studying', () => {
+  const data = { homework: [{ id: 'h1', due: TODAY, title: 'واجب' }] };
+  const tasks = Advisor.collectTasks(data, { now: NOW });
+  const plan = Advisor.planDay(tasks, {
+    now: NOW,
+    day: TUESDAY,
+    capacityMinutes: 240,
+    workMinutes: 25,
+    breakMinutes: 5,
+    busyUntil: 600,
+  });
+  const study = plan.blocks.filter((block) => block.kind === 'study');
+  assert.ok(study.length > 0);
+  study.forEach((block) => {
+    assert.ok(block.startMinutes >= 605, block.start + ' is inside the time already spent');
+  });
+});
+
+test('a task that does not fit the free time of the day scores lower', () => {
+  const long = { id: 'a', type: 'homework', title: 'واجب طويل', date: TODAY, minutes: 120 };
+  const roomy = Advisor.scoreTask(long, { now: NOW, freeMinutes: 240 });
+  const tight = Advisor.scoreTask(long, { now: NOW, freeMinutes: 30 });
+  assert.ok(tight.fit < roomy.fit);
+  assert.ok(tight.score < roomy.score);
+  assert.ok(tight.reasons.some((reason) => reason.code === 'no-room'));
+  assert.equal(roomy.reasons.some((reason) => reason.code === 'no-room'), false);
+});
+
+test('an exam belongs to its own date and not to the same weekday of another week', () => {
+  const data = { exams: [{ id: 'x1', title: 'امتحان', date: '2026-03-17', time: '10:00' }] };
+  const tasks = Advisor.collectTasks(data, { now: NOW });
+  const plan = Advisor.planDay(tasks, { now: NOW, day: TUESDAY, capacityMinutes: 240 });
+  assert.equal(plan.blocks.some((block) => block.kind === 'exam'), false);
+});
+
+test('the plan of another day is built on its own date', () => {
+  const data = { homework: [{ id: 'h1', due: '2026-03-12', title: 'واجب' }] };
+  const tasks = Advisor.collectTasks(data, { now: NOW });
+  const plan = Advisor.planDay(tasks, {
+    now: NOW,
+    day: (TUESDAY + 2) % 7,
+    dayOffset: 2,
+    capacityMinutes: 240,
+  });
+  assert.equal(plan.date, '2026-03-12');
+  assert.equal(plan.dayOffset, 2);
+  assert.ok(plan.blocks.some((block) => block.kind === 'study'));
+});
+
+test('the week plan gives every day its own plan', () => {
+  const data = { homework: [{ id: 'h1', due: TODAY, title: 'واجب' }] };
+  const tasks = Advisor.collectTasks(data, { now: NOW });
+  const week = Advisor.planWeek(tasks, { now: NOW, capacityMinutes: 240 });
+  assert.equal(week.days.length, 7);
+  assert.equal(week.days[0].offset, 0);
+  assert.equal(week.days[0].date, '2026-03-10');
+  assert.equal(week.days[6].date, '2026-03-16');
+  week.days.forEach((day) => {
+    assert.ok(day.plan);
+    assert.equal(day.plan.date, day.date);
+  });
+});
+
+test('the review of an exam is placed on the day of the exam inside the week', () => {
+  const data = { exams: [{ id: 'x1', title: 'امتحان', date: '2026-03-12', time: '10:00' }] };
+  const tasks = Advisor.collectTasks(data, { now: NOW });
+  const week = Advisor.planWeek(tasks, { now: NOW, capacityMinutes: 240 });
+  const thursday = week.days[2];
+  assert.equal(thursday.date, '2026-03-12');
+  assert.ok(thursday.plan.blocks.some((block) => block.type === 'exam-prep'));
+  assert.equal(thursday.plan.blocks.some((block) => block.kind === 'exam'), true);
+
+  const advice = Advisor.advise({
+    tasks: tasks,
+    plan: week.days[0].plan,
+    week: week,
+    now: NOW,
+    language: 'en',
+  });
+  assert.equal(advice.some((item) => item.code === 'exam-unplanned'), false);
+});
+
+test('the work that did not fit is given the next free window', () => {
+  const data = { homework: [{ id: 'h1', due: TODAY, title: 'واجب' }] };
+  const tasks = Advisor.collectTasks(data, { now: NOW });
+  const slot = Advisor.suggestNextSlot(tasks, { minutes: 45, date: TODAY }, { now: NOW });
+  assert.ok(slot);
+  assert.equal(slot.date, '2026-03-10');
+  assert.equal(slot.dayOffset, 0);
+  assert.equal(slot.start, '09:05');
+  assert.equal(slot.end, '09:50');
+});
+
+test('the work that did not fit moves to the next day when today is full', () => {
+  const data = {
+    entries: [{ id: 'e1', day: TUESDAY, from: '07:00', to: '23:00', title: 'مدرسة' }],
+    homework: [{ id: 'h1', due: TODAY, title: 'واجب' }],
+  };
+  const tasks = Advisor.collectTasks(data, { now: NOW });
+  const slot = Advisor.suggestNextSlot(tasks, { minutes: 45, date: '2026-03-12' }, { now: NOW });
+  assert.ok(slot);
+  assert.equal(slot.dayOffset, 1);
+  assert.equal(slot.date, '2026-03-11');
+  assert.equal(slot.start, '07:00');
+});
+
+test('the plan does not study one material while another is waiting', () => {
+  const data = {
+    subjects: [{ id: 's1', name: 'رياضيات' }, { id: 's2', name: 'فيزياء' }],
+    homework: [
+      { id: 'h1', due: TODAY, title: 'واجب رياضيات', subjectId: 's1' },
+      { id: 'h2', due: TODAY, title: 'واجب فيزياء', subjectId: 's2' },
+    ],
+  };
+  const tasks = Advisor.collectTasks(data, { now: NOW });
+  const plan = Advisor.planDay(tasks, {
+    now: NOW,
+    day: TUESDAY,
+    capacityMinutes: 240,
+    workMinutes: 25,
+    breakMinutes: 5,
+  });
+  const subjects = plan.blocks.filter((block) => block.kind === 'study').map((block) => block.subjectId);
+  assert.ok(subjects.includes('s1'));
+  assert.ok(subjects.includes('s2'));
+  assert.notEqual(subjects[0], subjects[1], 'two materials are studied one after the other');
+});
+
+test('the plan says what is running now and what comes after it', () => {
+  const data = {
+    entries: [{ id: 'e1', day: TUESDAY, from: '08:45', to: '09:45', title: 'رياضيات' }],
+    homework: [{ id: 'h1', due: TODAY, title: 'واجب' }],
+  };
+  const tasks = Advisor.collectTasks(data, { now: NOW });
+  const plan = Advisor.planDay(tasks, { now: NOW, day: TUESDAY, capacityMinutes: 240 });
+  assert.ok(plan.live);
+  assert.equal(plan.live.kind, 'lesson');
+  assert.equal(plan.live.now, true);
+  assert.ok(plan.next);
+  assert.equal(plan.next.now, undefined);
+});
+
+test('study planned after an exam on the same day is reported', () => {
+  const data = {
+    homework: [{ id: 'h1', due: TODAY, title: 'واجب' }],
+    exams: [{ id: 'x1', title: 'امتحان', date: TODAY, time: '09:00' }],
+  };
+  const tasks = Advisor.collectTasks(data, { now: NOW });
+  const plan = Advisor.planDay(tasks, { now: NOW, day: TUESDAY, capacityMinutes: 240 });
+  const advice = Advisor.advise({ tasks: tasks, plan: plan, now: NOW, language: 'ar' });
+  assert.ok(advice.some((item) => item.code === 'exam-after'));
+});
+
+test('homework that has no room on its day is reported', () => {
+  const data = {
+    entries: [{ id: 'e1', day: TUESDAY, from: '07:00', to: '23:00', title: 'مدرسة' }],
+    homework: [{ id: 'h1', due: TODAY, title: 'واجب' }],
+  };
+  const tasks = Advisor.collectTasks(data, { now: NOW });
+  const plan = Advisor.planDay(tasks, { now: NOW, day: TUESDAY, capacityMinutes: 240 });
+  const advice = Advisor.advise({ tasks: tasks, plan: plan, now: NOW, language: 'ar' });
+  const risk = advice.find((item) => item.code === 'risk-miss');
+  assert.ok(risk);
+  assert.equal(risk.severity, 'high');
+});
+
+test('the advice is ordered by severity, and the worst one comes first', () => {
+  const data = {
+    homework: [{ id: 'h1', due: '2026-03-01', title: 'واجب قديم' }],
+    entries: [{ id: 'e1', day: TUESDAY, from: '07:00', to: '23:00', title: 'مدرسة' }],
+  };
+  const tasks = Advisor.collectTasks(data, { now: NOW });
+  const plan = Advisor.planDay(tasks, { now: NOW, day: TUESDAY, capacityMinutes: 240 });
+  const advice = Advisor.advise({ tasks: tasks, plan: plan, now: NOW, language: 'en' });
+  assert.ok(advice.length > 1);
+  assert.equal(advice[0].severity, 'high');
+  const order = { high: 0, mid: 1, low: 2 };
+  advice.forEach((item, index) => {
+    if (index === 0) return;
+    assert.ok(order[advice[index - 1].severity] <= order[item.severity]);
+  });
 });
