@@ -445,6 +445,31 @@ test('the confidence grows with the amount of evidence behind it', () => {
   assert.equal(Mind.confidenceLabel({ level: 'high' }, 'ar'), 'مؤكد');
 });
 
+test('a quick-start action is allowed only from an idle work timer', () => {
+  assert.deepEqual(Mind.studySessionGate(null), { ok: true, reason: 'ready' });
+  assert.deepEqual(Mind.studySessionGate({
+    running: false, mode: 'work', total: 1500, remaining: 1500, loggedSec: 0,
+  }), { ok: true, reason: 'ready' });
+});
+
+test('quick-start preserves a running timer instead of replacing it', () => {
+  assert.deepEqual(Mind.studySessionGate({
+    running: true, mode: 'work', total: 1500, remaining: 900, loggedSec: 600,
+  }), { ok: false, reason: 'running' });
+});
+
+test('quick-start preserves a paused session that already has progress', () => {
+  assert.deepEqual(Mind.studySessionGate({
+    running: false, mode: 'work', total: 1500, remaining: 900, loggedSec: 600,
+  }), { ok: false, reason: 'paused' });
+});
+
+test('quick-start does not replace the timer break phase', () => {
+  assert.deepEqual(Mind.studySessionGate({
+    running: false, mode: 'break', total: 300, remaining: 300, loggedSec: 0,
+  }), { ok: false, reason: 'break' });
+});
+
 test('one box, two minds: a question stays a question', () => {
   const route = Mind.routeQuestion('معاي كام وقت؟', { now: NOW, language: 'ar', subjects: [] });
   assert.equal(route.kind, 'question');
