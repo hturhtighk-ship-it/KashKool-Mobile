@@ -1364,9 +1364,13 @@
     toast(tr('dataExported'));
   }
   function importAppData(obj) {
-    if (!obj || !obj.data || typeof obj.data !== 'object') throw new Error('bad');
+    var validation = window.KashKoolBackupValidator.validate(obj);
+    if (!validation.ok) throw new Error('invalid-backup:' + validation.reason);
+
+    // Validate the complete payload before touching live state. Older backups
+    // may omit newer collections, so absent fields keep their current values.
     ['subjects', 'entries', 'homework', 'links', 'notes', 'exams'].forEach(function (k) {
-      state[k] = Array.isArray(obj.data[k]) ? obj.data[k] : [];
+      if (Object.prototype.hasOwnProperty.call(obj.data, k)) state[k] = obj.data[k];
     });
     saveLocal();
     if (obj.studySystems && Array.isArray(obj.studySystems)) {
@@ -10076,16 +10080,37 @@
   $('importDataFile').addEventListener('change', function () {
     var f = this.files && this.files[0];
     if (!f) return;
+    var input = this;
+    var maxBytes = 25 * 1024 * 1024;
+    if (f.size > maxBytes) {
+      toast(document.documentElement.lang === 'en'
+        ? 'Backup file is too large. The limit is 25 MB.'
+        : 'ملف النسخة الاحتياطية كبير جدًا. الحد الأقصى 25 ميجابايت.');
+      input.value = '';
+      return;
+    }
+    var accepted = window.confirm(document.documentElement.lang === 'en'
+      ? 'Import this backup? Matching study data on this device will be replaced.'
+      : 'هل تريد استيراد النسخة الاحتياطية؟ سيتم استبدال البيانات الدراسية الموجودة على هذا الجهاز.');
+    if (!accepted) {
+      input.value = '';
+      return;
+    }
     var rd = new FileReader();
     rd.onload = function () {
       try {
-        importAppData(JSON.parse(rd.result));
+        importAppData(JSON.parse(String(rd.result || '')));
       } catch (e) {
         toast(tr('invalidImport'));
       }
     };
+    rd.onerror = function () {
+      toast(tr('invalidImport'));
+    };
+    rd.onloadend = function () {
+      input.value = '';
+    };
     rd.readAsText(f);
-    this.value = '';
   });
   $('resetDataBtn').addEventListener('click', resetAccountData);
   var recycleRestoreBtn = document.getElementById('kk-restore-deleted');
