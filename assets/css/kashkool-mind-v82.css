@@ -1,0 +1,552 @@
+/* ================================================================
+   KASHKOOL MIND — V82 MODERN DASHBOARD
+   Theme-aware surfaces, editorial hierarchy and responsive layout.
+   All accents inherit the active KashKool theme.
+   ================================================================ */
+
+#view-mind > .block__head {
+  position: relative;
+  align-items: flex-end;
+  gap: 18px;
+  margin-block-end: 18px;
+  padding: 18px 20px;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid color-mix(in srgb, var(--kk-signature, var(--mark)) 20%, var(--line));
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 92% 0%, color-mix(in srgb, var(--kk-signature, var(--mark)) 17%, transparent), transparent 54%),
+    linear-gradient(145deg, color-mix(in srgb, var(--paper) 94%, var(--kk-signature, var(--mark)) 6%), var(--paper));
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--ink) 7%, transparent);
+}
+#view-mind > .block__head::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block-start: -65px;
+  inset-inline-end: 8%;
+  width: 190px;
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in srgb, var(--kk-signature, var(--mark)) 22%, transparent);
+  border-radius: 50%;
+  box-shadow: 0 0 0 18px color-mix(in srgb, var(--kk-signature, var(--mark)) 4%, transparent),
+              0 0 0 38px color-mix(in srgb, var(--kk-signature, var(--mark)) 3%, transparent);
+  pointer-events: none;
+}
+#view-mind > .block__head h3 {
+  margin: 0 0 5px;
+  font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+  font-weight: 850;
+  letter-spacing: -.035em;
+}
+#view-mind > .block__head .hint {
+  display: block;
+  max-width: 760px;
+  font-size: .84rem;
+  line-height: 1.75;
+  color: var(--ink-soft);
+}
+#view-mind .kkMind-refresh {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding-inline: 14px;
+  border-radius: 13px;
+  border: 1px solid color-mix(in srgb, var(--kk-signature, var(--mark)) 30%, var(--line));
+  background: color-mix(in srgb, var(--paper) 80%, var(--kk-signature, var(--mark)) 20%);
+  color: var(--ink);
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--ink) 7%, transparent);
+}
+#view-mind .kkMind-refresh > span:first-child {
+  display: inline-grid;
+  place-items: center;
+  font-size: 1.25rem;
+  line-height: 1;
+  transition: transform .45s cubic-bezier(.2,.8,.2,1);
+}
+#view-mind .kkMind-refresh:hover > span:first-child {
+  transform: rotate(90deg);
+}
+
+.kkMind-room {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-areas:
+    "hero hero hero hero hero hero hero hero hero hero hero hero"
+    "hours hours hours hours hours hours load load load load load load"
+    "plan plan plan plan plan plan plan plan plan plan plan plan"
+    "ready ready ready ready ready learn learn learn learn learn learn learn"
+    "promise promise promise promise promise ask ask ask ask ask ask ask"
+    "commands commands commands commands commands commands commands advice advice advice advice advice";
+  gap: 16px;
+  align-items: stretch;
+  margin-block-end: 22px;
+}
+.kkMind-hero { grid-area: hero; }
+.kkMind-card--hours { grid-area: hours; }
+.kkMind-card--load { grid-area: load; }
+.kkMind-card--plan { grid-area: plan; }
+.kkMind-card--readiness { grid-area: ready; }
+.kkMind-card--learning { grid-area: learn; }
+.kkMind-card--promise { grid-area: promise; }
+.kkMind-card--ask { grid-area: ask; }
+.kkMind-card--command-center { grid-area: commands; }
+.kkMind-card--advice { grid-area: advice; }
+
+.kkMind-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(220px, .9fr) minmax(0, 1.6fr);
+  align-items: center;
+  gap: 22px;
+  min-width: 0;
+  min-height: 164px;
+  padding: clamp(18px, 2.6vw, 28px);
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid color-mix(in srgb, var(--kk-signature, var(--mark)) 27%, var(--line));
+  border-inline-start: 4px solid var(--kk-signature, var(--mark));
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--kk-signature, var(--mark)) 21%, transparent), transparent 48%),
+    linear-gradient(125deg, var(--paper), color-mix(in srgb, var(--paper) 86%, var(--kk-signature, var(--mark)) 14%));
+  box-shadow: 0 18px 42px color-mix(in srgb, var(--ink) 9%, transparent),
+              inset 0 1px 0 color-mix(in srgb, white 35%, transparent);
+}
+.kkMind-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  opacity: .24;
+  background-image: radial-gradient(color-mix(in srgb, var(--kk-signature, var(--mark)) 55%, transparent) .7px, transparent .8px);
+  background-size: 13px 13px;
+  mask-image: linear-gradient(115deg, transparent 28%, #000 100%);
+  pointer-events: none;
+}
+.kkMind-hero::after {
+  content: "✦";
+  position: absolute;
+  z-index: -1;
+  inset-block-start: 10px;
+  inset-inline-end: 24px;
+  color: color-mix(in srgb, var(--kk-signature, var(--mark)) 18%, transparent);
+  font-size: clamp(72px, 10vw, 136px);
+  line-height: 1;
+  transform: rotate(-12deg);
+  pointer-events: none;
+}
+.kkMind-hero__copy {
+  position: relative;
+  z-index: 1;
+  gap: 8px;
+}
+.kkMind-hero__eyebrow {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 7px;
+  width: max-content;
+  padding: 5px 10px;
+  border: 1px solid color-mix(in srgb, var(--kk-signature, var(--mark)) 26%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kk-signature, var(--mark)) 12%, var(--paper));
+  color: var(--kk-signature, var(--mark));
+  font-size: .7rem;
+  font-weight: 800;
+}
+.kkMind-hero__eyebrow::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--kk-signature, var(--mark));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--kk-signature, var(--mark)) 13%, transparent);
+}
+.kkMind-hero__copy b {
+  font-size: clamp(1.12rem, 1.8vw, 1.48rem);
+  font-weight: 850;
+  letter-spacing: -.025em;
+  line-height: 1.45;
+}
+.kkMind-hero__copy span:last-child {
+  max-width: 480px;
+  font-size: .82rem;
+  line-height: 1.75;
+}
+
+.kkMind-stats {
+  position: relative;
+  z-index: 1;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+  min-width: 0;
+}
+.kkMind-stats .kk-sync-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 78px;
+  gap: 5px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--line) 78%, var(--kk-signature, var(--mark)) 22%);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--paper) 86%, transparent);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--ink) 5%, transparent);
+  backdrop-filter: blur(10px);
+}
+.kkMind-stats .kk-sync-cell b {
+  font-size: clamp(1.05rem, 1.7vw, 1.35rem);
+  font-weight: 850;
+  letter-spacing: -.03em;
+}
+.kkMind-stats .kk-sync-cell span {
+  font-size: .68rem;
+  line-height: 1.45;
+}
+
+.kkMind-card {
+  position: relative;
+  min-width: 0;
+  gap: 13px;
+  padding: 18px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--line) 84%, var(--kk-signature, var(--mark)) 16%);
+  border-radius: 20px;
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--paper) 97%, var(--kk-signature, var(--mark)) 3%), var(--paper));
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--ink) 6%, transparent),
+              inset 0 1px 0 color-mix(in srgb, white 32%, transparent);
+  transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+  animation: kkMindCardInV82 .42s cubic-bezier(.2,.75,.25,1) both;
+}
+.kkMind-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--kk-signature, var(--mark)) 38%, var(--line));
+  box-shadow: 0 16px 34px color-mix(in srgb, var(--ink) 9%, transparent),
+              0 0 0 1px color-mix(in srgb, var(--kk-signature, var(--mark)) 7%, transparent);
+}
+.kkMind-card__head {
+  justify-content: space-between;
+  min-height: 34px;
+  padding-block-end: 10px;
+  border-block-end: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
+}
+.kkMind-card__head h4 {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: .96rem;
+  font-weight: 820;
+  letter-spacing: -.015em;
+}
+.kkMind-card__head h4::before {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid color-mix(in srgb, var(--kk-signature, var(--mark)) 23%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--kk-signature, var(--mark)) 11%, var(--paper));
+  color: var(--kk-signature, var(--mark));
+  font-size: .9rem;
+  line-height: 1;
+}
+.kkMind-card--hours .kkMind-card__head h4::before { content: "◷"; }
+.kkMind-card--plan .kkMind-card__head h4::before { content: "✦"; }
+.kkMind-card--load .kkMind-card__head h4::before { content: "▥"; }
+.kkMind-card--readiness .kkMind-card__head h4::before { content: "◎"; }
+.kkMind-card--learning .kkMind-card__head h4::before { content: "✧"; }
+.kkMind-card--promise .kkMind-card__head h4::before { content: "✓"; }
+.kkMind-card--ask .kkMind-card__head h4::before { content: "⌕"; }
+.kkMind-card--command-center .kkMind-card__head h4::before { content: "⌘"; }
+.kkMind-card--advice .kkMind-card__head h4::before { content: "✳"; }
+.kkMind-card__note {
+  font-size: .8rem;
+  line-height: 1.7;
+}
+
+.kkMind-hours {
+  gap: 4px;
+  height: 126px;
+  padding: 10px 10px 3px;
+  border: 1px solid color-mix(in srgb, var(--line) 84%, var(--kk-signature, var(--mark)) 16%);
+  border-radius: 15px;
+  background:
+    linear-gradient(to top, color-mix(in srgb, var(--kk-signature, var(--mark)) 5%, transparent) 1px, transparent 1px),
+    var(--paper-soft, var(--paper));
+  background-size: 100% 25%;
+}
+.kkMind-hour__bar {
+  max-width: 18px;
+  min-height: 4px;
+  border-radius: 8px 8px 3px 3px;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--kk-signature, var(--mark)) 42%, var(--ink-faint)),
+    color-mix(in srgb, var(--kk-signature, var(--mark)) 18%, transparent));
+  transition: height .35s cubic-bezier(.2,.7,.2,1), filter .2s ease;
+}
+.kkMind-hour:hover .kkMind-hour__bar {
+  filter: saturate(1.35) brightness(1.08);
+}
+.kkMind-hour.is-peak .kkMind-hour__bar {
+  background: linear-gradient(180deg, var(--kk-signature, var(--mark)), color-mix(in srgb, var(--kk-signature, var(--mark)) 55%, transparent));
+  box-shadow: 0 0 15px color-mix(in srgb, var(--kk-signature, var(--mark)) 28%, transparent);
+}
+.kkMind-hour small { font-size: .61rem; font-weight: 700; }
+
+.kkMind-load__chart {
+  height: 138px;
+  gap: 9px;
+  padding: 12px 12px 5px;
+  border-radius: 15px;
+  background: var(--paper-soft, var(--paper));
+}
+.kkMind-load__bar {
+  max-width: 30px;
+  border-radius: 8px 8px 3px 3px;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--kk-signature, var(--mark)) 85%, white),
+    color-mix(in srgb, var(--kk-signature, var(--mark)) 38%, transparent));
+  transition: height .3s ease, filter .2s ease;
+}
+.kkMind-load__day:hover .kkMind-load__bar { filter: brightness(1.12); }
+
+.kkMind-plan {
+  display: grid;
+  gap: 9px;
+}
+.kkMind-card--plan .kkMind-plan:empty { display: none; }
+.kkMind-card--plan .kk-advisor-block {
+  align-items: center;
+  gap: 14px;
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--paper-soft, var(--paper)) 82%, transparent);
+  transition: border-color .2s ease, transform .2s ease, background .2s ease;
+}
+.kkMind-card--plan .kk-advisor-block:hover {
+  transform: translateX(2px);
+  border-color: color-mix(in srgb, var(--kk-signature, var(--mark)) 35%, var(--line));
+  background: color-mix(in srgb, var(--kk-signature, var(--mark)) 5%, var(--paper));
+}
+.kkMind-card--plan .kk-advisor-block__time {
+  min-width: 104px;
+  padding: 7px 9px;
+  border: 1px solid color-mix(in srgb, var(--kk-signature, var(--mark)) 20%, var(--line));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--kk-signature, var(--mark)) 9%, var(--paper));
+  color: var(--kk-signature, var(--mark));
+  font-size: .75rem;
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.kkMind-card--plan .kk-advisor-block__body { min-width: 0; }
+.kkMind-card--plan .kk-advisor-block__body > b {
+  font-size: .87rem;
+  font-weight: 800;
+}
+.kkMind-card--plan .kk-advisor-chip { border-radius: 999px; }
+
+.kkMind-exam {
+  padding: 13px;
+  gap: 13px;
+  border-radius: 15px;
+  transition: transform .2s ease, border-color .2s ease;
+}
+.kkMind-exam:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--kk-signature, var(--mark)) 32%, var(--line));
+}
+.kkMind-gauge { width: 60px; height: 60px; }
+.kkMind-exam__body { gap: 4px; }
+.kkMind-exam__body b { font-size: .9rem; font-weight: 820; }
+.kkMind-exam__body span { font-size: .74rem; line-height: 1.6; }
+.kkMind-exam__body small { font-size: .71rem; }
+
+.kkMind-memory-card {
+  background:
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--kk-signature, var(--mark)) 11%, transparent), transparent 54%),
+    var(--paper);
+}
+.kkMind-memory__head { margin-block-end: 4px; }
+.kkMind-memory__stats { gap: 9px; }
+.kkMind-memory__stat {
+  min-height: 98px;
+  justify-content: center;
+  padding: 12px;
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--paper-soft, var(--paper)) 85%, var(--kk-signature, var(--mark)) 15%);
+  transition: transform .2s ease, border-color .2s ease;
+}
+.kkMind-memory__stat:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--kk-signature, var(--mark)) 42%, var(--line));
+}
+.kkMind-memory__stat > b { font-size: 1.18rem; font-weight: 850; }
+.kkMind-memory__subject {
+  padding: 11px 12px;
+  border-radius: 13px;
+  background: var(--paper-soft, var(--paper));
+}
+.kkMind-memory__subject > b { font-weight: 800; }
+
+.kkMind-promise__row,
+.kkMind-promise__next {
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: var(--paper-soft, var(--paper));
+}
+.kkMind-ask input,
+.kkMind-card--command-center .kk-brain-input,
+.kkMind-dayRow select,
+#kkMindCapacity {
+  min-height: 43px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper-soft, var(--paper));
+  color: var(--ink);
+  outline: none;
+  transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+}
+.kkMind-ask input:focus,
+.kkMind-card--command-center .kk-brain-input:focus,
+.kkMind-dayRow select:focus,
+#kkMindCapacity:focus {
+  border-color: var(--kk-signature, var(--mark));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--kk-signature, var(--mark)) 15%, transparent);
+}
+.kkMind-ask input { padding-inline: 13px; }
+.kkMind-card--ask .kkMind-ask button,
+.kkMind-card--command-center .settingRow button {
+  min-height: 43px;
+  padding-inline: 16px;
+  border-radius: 12px;
+  font-weight: 800;
+}
+.kkMind-card--command-center {
+  border-color: color-mix(in srgb, var(--kk-signature, var(--mark)) 35%, var(--line));
+  background:
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--kk-signature, var(--mark)) 12%, transparent), transparent 55%),
+    var(--paper);
+}
+.kkMind-card--command-center .kkMind-card__note { line-height: 1.8; }
+.kkMind-card--command-center .settingRow {
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--paper-soft, var(--paper)) 88%, transparent);
+}
+.kkMind-card--advice .kk-advisor-advice {
+  display: grid;
+  gap: 9px;
+}
+.kkMind-card--advice .kk-advisor-advice > * {
+  border-radius: 14px;
+}
+.kkMind-actions { gap: 9px; }
+.kkMind-actions button {
+  min-height: 41px;
+  padding-inline: 14px;
+  border-radius: 12px;
+  font-weight: 750;
+}
+.kkMind-card--plan .settingRow {
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper-soft, var(--paper));
+}
+.kkMind-card--plan .settingRow strong { font-size: .83rem; }
+.kkMind-card--plan .settingRow small { line-height: 1.6; }
+
+@keyframes kkMindCardInV82 {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 980px) {
+  .kkMind-room {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "hero hero"
+      "hours load"
+      "plan plan"
+      "ready ready"
+      "learn learn"
+      "promise ask"
+      "commands commands"
+      "advice advice";
+    gap: 13px;
+  }
+  .kkMind-hero { grid-template-columns: 1fr; }
+  .kkMind-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .kkMind-memory__stats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  #view-mind > .block__head {
+    align-items: stretch;
+    padding: 15px;
+  }
+  #view-mind > .block__head > div { min-width: 0; }
+  #view-mind .kkMind-refresh { align-self: flex-start; }
+  .kkMind-room {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "hero"
+      "hours"
+      "plan"
+      "load"
+      "ready"
+      "learn"
+      "promise"
+      "ask"
+      "commands"
+      "advice";
+    gap: 11px;
+  }
+  .kkMind-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 17px;
+    border-radius: 19px;
+  }
+  .kkMind-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kkMind-card { padding: 15px; border-radius: 17px; }
+  .kkMind-hours { grid-template-columns: repeat(12, minmax(0, 1fr)); height: 100px; }
+  .kkMind-memory__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kkMind-memory__subject { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kkMind-memory__subject > b { grid-column: 1 / -1; }
+  .kkMind-card--plan .kk-advisor-block { align-items: flex-start; flex-direction: column; gap: 9px; }
+  .kkMind-card--plan .kk-advisor-block__time { min-width: 0; }
+  .kkMind-card--command-center .settingRow { flex-wrap: wrap; }
+  .kkMind-card--command-center .kk-brain-input { width: 100%; }
+  .kkMind-card--command-center .settingRow button { width: 100%; }
+}
+@media (max-width: 390px) {
+  .kkMind-stats .kk-sync-cell { padding: 9px; }
+  .kkMind-memory__stats { grid-template-columns: 1fr 1fr; }
+  .kkMind-memory__stat { min-height: 88px; padding: 9px; }
+  .kkMind-load__chart { gap: 4px; padding-inline: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kkMind-card,
+  .kkMind-hour__bar,
+  .kkMind-load__bar,
+  .kkMind-memory__stat,
+  .kkMind-exam,
+  .kkMind-refresh > span:first-child {
+    animation: none !important;
+    transition: none !important;
+  }
+  .kkMind-card:hover,
+  .kkMind-memory__stat:hover,
+  .kkMind-exam:hover,
+  .kkMind-card--plan .kk-advisor-block:hover { transform: none; }
+}
