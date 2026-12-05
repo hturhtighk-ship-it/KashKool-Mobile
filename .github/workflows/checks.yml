@@ -89,6 +89,17 @@ jobs:
 
       - name: Install exact dependencies
         run: npm ci
+      - name: Parse the Windows PowerShell installer script
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'scripts/build-windows.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_ }
+            exit 1
+          }
+
 
       - name: Project checks
         run: npm run check
