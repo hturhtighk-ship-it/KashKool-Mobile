@@ -219,8 +219,8 @@ const syncCore = read('assets/js/17-v38-sync-core.js');
 const syncTests = read('tests/unit/sync-core.test.cjs');
 const backupScriptIndex = indexHtml.indexOf('assets/js/00-v1-backup-validation.js');
 const appCoreIndex = indexHtml.indexOf('assets/js/01-app-core.js');
-const syncCoreIndex = indexHtml.indexOf('assets/js/17-v38-sync-core.js');
-const cloudAccountsIndex = indexHtml.indexOf('assets/js/18-cloud-accounts-v1.js');
+const syncCoreIndex = indexHtml.indexOf('<script src="./assets/js/17-v38-sync-core.js"');
+const cloudAccountsIndex = indexHtml.indexOf('<script src="./assets/js/18-cloud-accounts-v1.js"');
 
 if (backupValidator.includes('function validate(backup)') &&
     coreJs.includes('KashKoolBackupValidator.validate(obj)') &&
