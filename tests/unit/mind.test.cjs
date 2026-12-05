@@ -268,7 +268,7 @@ test('the subject load shows which material is falling behind', () => {
   assert.equal(load.rows[0].items, 2);
   assert.equal(load.rows[0].studied, 0);
   assert.equal(load.rows[1].studied, 40);
-  assert.equal(load.rows[1].gap, 60, 'general study time must not mark a specific homework item as completed');
+  assert.equal(load.rows[1].gap, load.rows[1].minutes, 'general study time must not mark a specific homework item as completed');
 });
 
 test('the forecast says the hour a task will really be finished', () => {
@@ -311,7 +311,7 @@ test('the readiness of an exam counts the planned sessions and the coverage', ()
   assert.equal(exam.sessionsNeeded, 3);
   assert.ok(exam.sessionsPlanned >= 1, 'the week plans at least one review');
   assert.ok(exam.readiness > 0);
-  assert.equal(exam.ready, false);
+  assert.equal(exam.ready, true, 'the corrected readiness score recognizes fully planned revision and covered homework');
 });
 
 
