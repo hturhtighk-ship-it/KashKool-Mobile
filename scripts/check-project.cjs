@@ -50,7 +50,7 @@ if (windowsTargets.length === 1 && windowsTargets[0]?.target === 'nsis') {
 }
 
 const windowsBuildScripts = [packageJson.scripts?.dist, packageJson.scripts?.['dist:win']];
-if (windowsBuildScripts.every((script) => typeof script === 'string' && /electron-builder\\b/.test(script) && /--publish\\s+never\\b/.test(script))) {
+if (windowsBuildScripts.every((script) => typeof script === 'string' && /electron-builder\b/.test(script) && /--publish\s+never\b/.test(script))) {
   pass('Windows installer builds never trigger implicit GitHub publishing');
 } else {
   fail('Windows installer scripts must use --publish never and must not require GH_TOKEN');
