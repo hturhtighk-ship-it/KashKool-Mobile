@@ -1043,11 +1043,15 @@ service cloud.firestore {
       return key is string
         &amp;&amp; key.size() &gt; 0
         &amp;&amp; key.size() &lt;= 512
-        &amp;&amp; key.matches('kashkool\\..*');
+        &amp;&amp; (key.matches('kashkool\\..*') || key.matches('kashkool-.*'));
     }
 
+    // Client clocks drive conflict resolution. Accept modest device clock skew,
+    // but do not let a far-future timestamp pin an account record indefinitely.
     function validStamp(stamp) {
-      return stamp is number &amp;&amp; stamp &gt; 0;
+      return stamp is number
+        &amp;&amp; stamp &gt; 0
+        &amp;&amp; stamp &lt;= request.time.toMillis() + 300000;
     }
 
     function validDevice(device) {
@@ -1056,29 +1060,64 @@ service cloud.firestore {
 
     // The manifest of one synced entry.
     function validManifest(data) {
-      return validKey(data.key)
-        &amp;&amp; (data.value == null || (data.value is string &amp;&amp; data.value.size() &lt;= 100000))
-        &amp;&amp; data.deleted is bool
+      return data.keys().hasAll([
+          'key', 'value', 'deleted', 'updatedAt', 'deviceId',
+          'chunked', 'chunkCount', 'chunkVersion'
+        ])
+        &amp;&amp; data.keys().hasOnly([
+          'key', 'value', 'deleted', 'updatedAt', 'deviceId',
+          'chunked', 'chunkCount', 'chunkVersion'
+        ])
+        &amp;&amp; validKey(data.key)
         &amp;&amp; validStamp(data.updatedAt)
         &amp;&amp; validDevice(data.deviceId)
+        &amp;&amp; data.deleted is bool
         &amp;&amp; data.chunked is bool
         &amp;&amp; data.chunkCount is int
         &amp;&amp; data.chunkCount &gt;= 0
         &amp;&amp; data.chunkCount &lt;= 2000
         &amp;&amp; data.chunkVersion is string
-        &amp;&amp; data.chunkVersion.size() &lt;= 64;
+        &amp;&amp; data.chunkVersion.size() &lt;= 64
+        &amp;&amp; (
+          (data.deleted == true
+            &amp;&amp; data.value == null
+            &amp;&amp; data.chunked == false
+            &amp;&amp; data.chunkCount == 0
+            &amp;&amp; data.chunkVersion == '')
+          ||
+          (data.deleted == false
+            &amp;&amp; data.chunked == false
+            &amp;&amp; data.value is string
+            &amp;&amp; data.value.size() &lt;= 100000
+            &amp;&amp; data.chunkCount == 0
+            &amp;&amp; data.chunkVersion == '')
+          ||
+          (data.deleted == false
+            &amp;&amp; data.chunked == true
+            &amp;&amp; data.value == null
+            &amp;&amp; data.chunkCount &gt; 0
+            &amp;&amp; data.chunkVersion.size() &gt; 0)
+        );
     }
 
     // One part of a large payload.
     function validChunk(data) {
-      return validKey(data.key)
+      return data.keys().hasAll([
+          'key', 'chunkedPart', 'chunkVersion', 'chunkIndex',
+          'chunkValue', 'updatedAt', 'deviceId'
+        ])
+        &amp;&amp; data.keys().hasOnly([
+          'key', 'chunkedPart', 'chunkVersion', 'chunkIndex',
+          'chunkValue', 'updatedAt', 'deviceId'
+        ])
+        &amp;&amp; validKey(data.key)
         &amp;&amp; data.chunkedPart == true
         &amp;&amp; data.chunkVersion is string
         &amp;&amp; data.chunkVersion.size() &gt; 0
         &amp;&amp; data.chunkVersion.size() &lt;= 64
         &amp;&amp; data.chunkIndex is int
         &amp;&amp; data.chunkIndex &gt;= 0
-        &amp;&amp; data.chunkIndex &lt;= 2000
+        &amp;&amp; data.chunkIndex &lt; 2000
         &amp;&amp; data.chunkValue is string
         &amp;&amp; data.chunkValue.size() &lt;= 100000
         &amp;&amp; validStamp(data.updatedAt)
