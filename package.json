@@ -1,8 +1,8 @@
 {
   "name": "kashkool-desktop",
-  "version": "78.0.0",
+  "version": "80.0.0",
   "private": true,
-  "description": "KashKool study planner with Windows tray background support, signature themes with their own motion, identity colour, signature places and page transition, a painted hand-drawn surface, a guided first-run tour, resilient cloud sync, focus intelligence, a sync centre, owner scoped Firestore rules, and an advisor mind that organises the schedule, plans the day and compares what matters.",
+  "description": "KashKool study planner with Windows tray background support, signature themes with their own motion, identity colour, signature places and page transition, a painted hand-drawn surface, a guided first-run tour, resilient cloud sync, focus intelligence, a sync centre, owner scoped Firestore rules, and a mind that knows your day: it learns your pace and your sharpest hours from the recorded focus rounds, prices every task in attention, forecasts when each task is really finished, measures exam readiness, answers your questions and can act on the plan.",
   "main": "desktop/main.cjs",
   "scripts": {
     "start": "electron .",

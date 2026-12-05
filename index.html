@@ -47,6 +47,7 @@
 <link rel="stylesheet" href="./assets/css/kashkool-v77.css">
 <link rel="stylesheet" href="./assets/css/kashkool-v78.css">
 <link rel="stylesheet" href="./assets/css/kashkool-advisor.css">
+<link rel="stylesheet" href="./assets/css/kashkool-mind.css">
 <link rel="stylesheet" href="./assets/css/kashkool-brain.css">
 
 
@@ -155,6 +156,7 @@
   <nav class="tabs" role="tablist" aria-label="Sections">
     <button class="tab" role="tab" data-view="dashboard" aria-selected="false">Dashboard</button>
     <button class="tab" role="tab" data-view="today" aria-selected="true">Today</button>
+    <button class="tab" role="tab" data-view="mind" aria-selected="false">Mind</button>
     <button class="tab" role="tab" data-view="pomo" aria-selected="false">Timer</button>
     <button class="tab" role="tab" data-view="studyplan" aria-selected="false">Study system</button>
     <button class="tab" role="tab" data-view="stats" aria-selected="false">Progress</button>
@@ -167,6 +169,7 @@
           <button class="tab" role="menuitem" tabindex="-1" data-view="track" aria-selected="false">Track</button>
           <button class="tab" role="menuitem" tabindex="-1" data-view="hw" aria-selected="false">Homework <span class="count" id="hwCount"></span></button>
           <button class="tab" role="menuitem" tabindex="-1" data-view="exams" aria-selected="false">Exams</button>
+          <button class="tab" role="menuitem" tabindex="-1" data-view="mind" aria-selected="false">العقل المساعد</button>
         </div>
         <div class="navGroup" role="group" aria-label="Library">
           <div class="navGroup__label" data-nav-group="library">المكتبة</div>
@@ -239,7 +242,7 @@
           <b id="kkAdvisorTodayTitle">—</b>
           <span id="kkAdvisorTodayText"></span>
         </div>
-        <button class="ghost" type="button" id="kkAdvisorTodayBtn">عرض الخطة</button>
+        <button class="ghost" type="button" id="kkAdvisorTodayBtn">افتح العقل</button>
       </article>
       <div class="cols">
         <div>
@@ -260,6 +263,98 @@
             <div id="todayHw"><div class="skeleton">Loading…</div></div>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-mind" hidden>
+      <div class="block__head">
+        <div>
+          <h3 id="kkMindHeading">العقل المساعد</h3>
+          <span class="hint" id="kkMindHint">محرك قواعد محلّي يقرأ جدولك وواجباتك وامتحاناتك وجلسات تركيزك، فيخطّط ويقول لك الخطوة الجاية وليه.</span>
+        </div>
+        <button class="add" type="button" id="kkMindRefresh">تحديث</button>
+      </div>
+
+      <div class="kkMind-room">
+        <section class="kkMind-hero" aria-live="polite">
+          <div class="kkMind-hero__copy">
+            <span class="kkMind-hero__eyebrow">دلوقتي</span>
+            <b id="kkMindNowTitle">—</b>
+            <span id="kkMindNowText"></span>
+          </div>
+          <div class="kkMind-stats" id="kkMindStats"></div>
+        </section>
+
+        <section class="kkMind-card">
+          <div class="kkMind-card__head">
+            <h4>خريطة الساعات</h4>
+            <span id="kkMindHoursConfidence"></span>
+          </div>
+          <p class="kkMind-card__note" id="kkMindHoursNote"></p>
+          <div class="kkMind-hours" id="kkMindHours"></div>
+        </section>
+
+        <section class="kkMind-card">
+          <div class="kkMind-card__head">
+            <h4>خطة <span id="kkMindDayLabel">النهاردة</span></h4>
+            <div class="kkMind-dayRow">
+              <select id="kkMindDay" aria-label="يوم الخطة"></select>
+            </div>
+          </div>
+          <div class="kkMind-plan" id="kkMindPlan"></div>
+          <div class="kkMind-actions">
+            <button class="primary" type="button" id="kkMindApply">طبّق الخطة على الجدول</button>
+            <button class="ghost" type="button" id="kkMindPrep">حضّر الامتحان</button>
+            <button class="ghost" type="button" id="kkMindFix">رتّب الموعد المتعارض</button>
+          </div>
+          <div class="settingRow">
+            <div>
+              <strong>ساعات المذاكرة في اليوم</strong>
+              <small>الوقت المتاح للعقل وهو يرتّب الجدول.</small>
+            </div>
+            <input type="number" id="kkMindCapacity" min="1" max="12" step="1" value="4">
+          </div>
+          <p class="kk-recovery-note" id="kkMindNote"></p>
+        </section>
+
+        <section class="kkMind-card">
+          <div class="kkMind-card__head"><h4>ميزانية الانتباه</h4></div>
+          <div class="kkMind-load" id="kkMindLoad"></div>
+        </section>
+
+        <section class="kkMind-card">
+          <div class="kkMind-card__head"><h4>جاهزية الامتحانات</h4></div>
+          <div id="kkMindReadiness"></div>
+        </section>
+
+        <section class="kkMind-card">
+          <div class="kkMind-card__head"><h4>وعد الإنجاز</h4></div>
+          <div id="kkMindPromise"></div>
+        </section>
+
+        <section class="kkMind-card">
+          <div class="kkMind-card__head"><h4>اسأل العقل</h4></div>
+          <div class="kkMind-ask">
+            <input type="text" id="kkMindAskInput" placeholder="معاي كام وقت؟ ولا امتحاني بكرة أعمل إيه؟ ولا أحسن وقت أذاكر فيه؟">
+            <button class="primary" type="button" id="kkMindAskBtn">اسأل</button>
+          </div>
+          <div id="kkMindAnswers"></div>
+        </section>
+
+        <section class="kkMind-card kkMind-card--commands" id="kk-brain-card">
+          <div class="kkMind-card__head">
+            <h4>عقل الأوامر</h4>
+            <span class="hint">اكتب بالعربي زي ما بتتكلم</span>
+          </div>
+          <p class="kkMind-card__note">«ضيف امتحان فيزياء الخميس الساعة 5» · «عندي حصة من 4 ل 6 يوم الأحد» · «جهزلي للامتحان» · «جبت 70 من 100 وزنها 40 وعايز 90». العقل بيقترح، وإنت اللي بتأكّد.</p>
+          <div class="settingRow"><input type="text" id="kkBrainInput" class="kk-brain-input" autocomplete="off" maxlength="200" placeholder="اكتب طلبك هنا"><button class="primary" type="button" id="kkBrainAsk">اسأل</button></div>
+          <div class="kk-brain-out" id="kkBrainOut" aria-live="polite"></div>
+        </section>
+
+        <section class="kkMind-card">
+          <div class="kkMind-card__head"><h4>النصائح</h4></div>
+          <div class="kk-advisor-advice" id="kkMindAdvice"></div>
+        </section>
       </div>
     </section>
 
@@ -757,22 +852,11 @@
           <div class="kk-focus-days" id="kkFocusDays"></div>
         </article>
         <article class="settingCard wide" id="kk-advisor-card">
-          <h4 id="kk-advisor-title">العقل المساعد</h4>
-          <p id="kk-advisor-desc">ينظّم مواعيدك، يقارن الأهمية، ويقترح خطة واضحة لليوم. كل اقتراح ومعاه سبب ظاهر، ومفيش أي ذكاء اصطناعي خارجي.</p>
-          <div class="kk-sync-grid" id="kkAdvisorCells"></div>
-          <div class="kk-advisor-advice" id="kkAdvisorAdvice"></div>
-          <div class="settingRow"><div><strong id="kk-advisor-capacity-label">ساعات المذاكرة في اليوم</strong><small id="kk-advisor-capacity-desc">الوقت المتاح للعقل المساعد وهو يرتّب الجدول.</small></div><input type="number" id="kkAdvisorCapacity" min="1" max="12" step="1" value="4"></div>
-          <div class="settingActions">
-            <button class="primary" type="button" id="kkAdvisorPlanBtn">خطة النهارده</button>
-            <button class="ghost" type="button" id="kkAdvisorRefresh">تحديث</button>
+          <h4 id="kk-advisor-title">العقل</h4>
+          <p id="kk-advisor-desc">اتنقل لصفحته الخاصة: يقرأ جدولك وجلسات تركيزك، ويخطّط أسبوعك، ويقول لك إيه الأول وإيه الجاي وليه. ومن جوّه تقدر تسأل بالعربي: «ضيف امتحان فيزياء الخميس الساعة 5» · «جهزلي للامتحان» · «جبت 70 من 100 وزنها 40 وعايز 90». كل حاجة بتقترح، وانت اللي بتأكد.</p>          <div class="settingActions">
+            <button class="primary" type="button" id="kkAdvisorOpen">افتح العقل</button>
           </div>
           <p class="kk-recovery-note" id="kkAdvisorNote"></p>
-        </article>
-        <article class="settingCard wide" id="kk-brain-card">
-          <h4 id="kk-brain-title">اسأل العقل</h4>
-          <p id="kk-brain-desc">اكتب بالعربي زي ما بتتكلم: «ضيف امتحان فيزياء الخميس الساعة 5» · «ايه أهم حاجة دلوقتي؟» · «الأسبوع زحمة؟» · «جهزلي للامتحان» · «جبت 70 من 100 وزنها 40 وعايز 90». العقل بيقترح، وإنت اللي بتأكّد. كل ده جوّه جهازك.</p>
-          <div class="settingRow"><input type="text" id="kkBrainInput" class="kk-brain-input" autocomplete="off" maxlength="200" placeholder="اكتب طلبك هنا"><button class="primary" type="button" id="kkBrainAsk">اسأل</button></div>
-          <div class="kk-brain-out" id="kkBrainOut" aria-live="polite"></div>
         </article>
         <article class="settingCard wide" id="kk-sync-center-card">
           <h4 id="kk-sync-center-title">مركز المزامنة</h4>
@@ -1259,26 +1343,6 @@ service cloud.firestore {
   </form>
 </dialog>
 
-<dialog id="dlgAdvisor">
-  <div class="dlg__head">
-    <h3 id="kkAdvisorDlgTitle">خطة النهارده</h3>
-    <button class="dlgClose" type="button" data-close aria-label="Close">×</button>
-  </div>
-  <div class="dlg__body">
-    <div class="kk-advisor-dayRow">
-      <label for="kkAdvisorDay" id="kkAdvisorDayLabel">يوم الخطة</label>
-      <select id="kkAdvisorDay"></select>
-    </div>
-    <div class="kk-advisor-plan" id="kkAdvisorPlan"></div>
-    <div class="kk-advisor-advice" id="kkAdvisorDlgAdvice"></div>
-    <p class="kk-recovery-note" id="kkAdvisorDlgNote"></p>
-  </div>
-  <div class="dlg__foot">
-    <button class="primary" type="button" id="kkAdvisorApply">طبّق الخطة على الجدول</button>
-    <button class="ghost" type="button" data-close>إغلاق</button>
-  </div>
-</dialog>
-
 <script src="./assets/js/01-app-core.js"></script>
 <script src="./assets/js/02-motion-v2-js.js"></script>
 <script src="./assets/js/03-motion-v3-js.js"></script>
@@ -1480,6 +1544,7 @@ service cloud.firestore {
 <script src="./assets/js/41-v78-sync-center.js"></script>
 <script src="./assets/js/42-v78-advisor.js"></script>
 <script src="./assets/js/43-v79-brain.js"></script>
+<script src="./assets/js/44-v80-mind.js"></script>
 <script src="./assets/js/99-notifications.js"></script>
 </body>
 </html>

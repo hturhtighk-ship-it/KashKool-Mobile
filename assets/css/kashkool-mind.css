@@ -1,0 +1,512 @@
+/* ================================================================
+   KASHKOOL — THE MIND (v80)
+
+   The mind has its own room now. These are the surfaces of that room:
+
+     1. the live strip: what runs now and what comes next,
+     2. the hour map: when the head is actually sharp,
+     3. the plan of the day, with its reasons,
+     4. the attention budget of the week,
+     5. the readiness gauge of every coming exam,
+     6. the promises the mind keeps,
+     7. the question box.
+
+   The paper, the ink and the line are the ones the rest of the
+   application uses, and every measurement is written with logical
+   properties so the room reads correctly from the right in Arabic
+   and from the left in English.
+   ================================================================ */
+
+/* ------------------------------------------------------------------
+   1. THE ROOM
+   ------------------------------------------------------------------ */
+.kkMind-room {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0 0 18px;
+}
+
+/* ------------------------------------------------------------------
+   2. THE LIVE STRIP
+   The mind speaking now, and the four numbers that matter.
+   ------------------------------------------------------------------ */
+.kkMind-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--kk-signature, var(--mark));
+  border-radius: var(--radius-lg, 16px);
+  background:
+    radial-gradient(
+      120% 140% at 100% 0%,
+      color-mix(in srgb, var(--kk-signature, var(--mark)) 16%, transparent) 0%,
+      transparent 58%
+    ),
+    var(--paper);
+}
+.kkMind-hero__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+.kkMind-hero__eyebrow {
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  color: var(--ink-faint);
+}
+.kkMind-hero__copy b {
+  font-size: 1.02rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.kkMind-hero__copy span:last-child {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+.kkMind-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  flex: 1 1 340px;
+}
+.kkMind-stats .kk-sync-cell {
+  min-width: 0;
+}
+
+/* ------------------------------------------------------------------
+   3. THE CARDS
+   One card per idea, so nothing hides.
+   ------------------------------------------------------------------ */
+.kkMind-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg, 16px);
+  background: var(--paper);
+}
+.kkMind-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.kkMind-card__head h4 {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+.kkMind-card__note {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--ink-faint);
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------------
+   4. THE HOUR MAP
+   Twenty four columns, one for each hour. The height is the focus
+   score, the filled colour is the peak, the empty ones are the hours
+   nobody has data about.
+   ------------------------------------------------------------------ */
+.kkMind-hours {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  align-items: end;
+  gap: 3px;
+  height: 108px;
+  padding: 6px 8px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md, 12px);
+  background: var(--paper-soft, var(--paper));
+}
+.kkMind-hour {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  height: 100%;
+}
+.kkMind-hour__bar {
+  display: block;
+  width: 100%;
+  max-width: 16px;
+  margin: 0 auto;
+  height: var(--h, 6%);
+  min-height: 3px;
+  border-radius: 3px 3px 1px 1px;
+  background: color-mix(in srgb, var(--ink-faint) 34%, transparent);
+  transition: height 260ms ease;
+}
+.kkMind-hour.is-peak .kkMind-hour__bar {
+  background: linear-gradient(
+    180deg,
+    var(--kk-signature, var(--mark)) 0%,
+    color-mix(in srgb, var(--kk-signature, var(--mark)) 55%, transparent) 100%
+  );
+  box-shadow: 0 0 12px color-mix(in srgb, var(--kk-signature, var(--mark)) 35%, transparent);
+}
+.kkMind-hour.is-empty .kkMind-hour__bar {
+  background: color-mix(in srgb, var(--ink-faint) 14%, transparent);
+}
+.kkMind-hour small {
+  font-size: 0.58rem;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+  min-height: 12px;
+}
+
+/* ------------------------------------------------------------------
+   5. THE ATTENTION BUDGET
+   Seven days, one bar each. The day that costs more than it has is
+   marked, because that is the day that has to move.
+   ------------------------------------------------------------------ */
+.kkMind-load__chart {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: end;
+  gap: 6px;
+  height: 120px;
+  padding: 8px 10px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md, 12px);
+  background: var(--paper-soft, var(--paper));
+}
+.kkMind-load__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  height: 100%;
+}
+.kkMind-load__bar {
+  display: block;
+  width: 100%;
+  max-width: 26px;
+  margin: 0 auto;
+  height: var(--h, 6%);
+  min-height: 3px;
+  border-radius: 4px 4px 2px 2px;
+  background: color-mix(in srgb, var(--kk-signature, var(--mark)) 40%, transparent);
+}
+.kkMind-load__day.is-over .kkMind-load__bar {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--danger, #d9534f) 92%, transparent) 0%,
+    color-mix(in srgb, var(--danger, #d9534f) 45%, transparent) 100%
+  );
+}
+.kkMind-load__day.is-current .kkMind-load__bar {
+  outline: 2px solid color-mix(in srgb, var(--kk-signature, var(--mark)) 60%, transparent);
+  outline-offset: 1px;
+}
+.kkMind-load__day b {
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.kkMind-load__day small {
+  font-size: 0.58rem;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+  min-height: 11px;
+}
+
+/* ------------------------------------------------------------------
+   6. THE READINESS GAUGE
+   One ring per exam, and the button that prepares it.
+   ------------------------------------------------------------------ */
+.kkMind-exam {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md, 12px);
+  background: var(--paper-soft, var(--paper));
+}
+.kkMind-gauge {
+  flex: 0 0 auto;
+  width: 54px;
+  height: 54px;
+  transform: rotate(-90deg);
+}
+.kkMind-gauge__track,
+.kkMind-gauge__value {
+  fill: none;
+  stroke-width: 6;
+}
+.kkMind-gauge__track {
+  stroke: color-mix(in srgb, var(--ink-faint) 18%, transparent);
+}
+.kkMind-gauge__value {
+  stroke: var(--kk-signature, var(--mark));
+  stroke-linecap: round;
+  transition: stroke-dasharray 420ms ease;
+}
+.kkMind-exam[data-ready='no'] .kkMind-gauge__value {
+  stroke: color-mix(in srgb, var(--danger, #d9534f) 78%, transparent);
+}
+.kkMind-exam__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.kkMind-exam__body b {
+  font-size: 0.88rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.kkMind-exam__body span {
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+}
+.kkMind-exam__body small {
+  font-size: 0.72rem;
+  color: var(--ink-faint);
+}
+.kkMind-exam__btn {
+  flex: 0 0 auto;
+}
+
+/* ------------------------------------------------------------------
+   7. THE PROMISES
+   ------------------------------------------------------------------ */
+.kkMind-promise__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kkMind-promise__head b {
+  font-size: 0.86rem;
+  color: var(--ink);
+}
+.kkMind-promise__head span {
+  font-size: 0.74rem;
+  color: var(--ink-faint);
+}
+.kkMind-promise__list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.kkMind-promise__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+.kkMind-promise__row b {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  flex: 1 1 auto;
+}
+.kkMind-promise__row span {
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+.kkMind-promise__row small {
+  font-size: 0.7rem;
+  color: var(--ink-faint);
+}
+.kkMind-promise__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink-faint) 16%, transparent);
+  font-size: 0.72rem;
+}
+.kkMind-promise__row[data-status='kept'] .kkMind-promise__mark {
+  background: color-mix(in srgb, var(--ok, #3fa66a) 22%, transparent);
+  color: var(--ok, #3fa66a);
+}
+.kkMind-promise__row[data-status='broken'] .kkMind-promise__mark {
+  background: color-mix(in srgb, var(--danger, #d9534f) 20%, transparent);
+  color: var(--danger, #d9534f);
+}
+.kkMind-promise__next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+/* ------------------------------------------------------------------
+   8. THE QUESTION BOX
+   ------------------------------------------------------------------ */
+.kkMind-ask {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.kkMind-ask input {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper-soft, var(--paper));
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.84rem;
+}
+.kkMind-ask input::placeholder {
+  color: var(--ink-faint);
+}
+.kkMind-answers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kkMind-answer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--kk-signature, var(--mark));
+  border-radius: 10px;
+  background: var(--paper-soft, var(--paper));
+}
+.kkMind-answer b {
+  font-size: 0.86rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.kkMind-answer > span {
+  font-size: 0.79rem;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+.kkMind-answer small {
+  font-size: 0.71rem;
+  color: var(--ink-faint);
+}
+
+/* ------------------------------------------------------------------
+   9. THE CONFIDENCE BADGE
+   The mind says how sure it is. A rule that hides how thin its
+   evidence is would only be a guess with a decimal point.
+   ------------------------------------------------------------------ */
+.kkMind-conf {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper-soft, var(--paper));
+  font-size: 0.7rem;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+.kkMind-conf[data-level='high'] {
+  border-color: color-mix(in srgb, var(--ok, #3fa66a) 40%, transparent);
+  color: var(--ok, #3fa66a);
+}
+.kkMind-conf[data-level='medium'] {
+  border-color: color-mix(in srgb, var(--kk-signature, var(--mark)) 40%, transparent);
+  color: var(--ink-soft);
+}
+.kkMind-conf[data-level='low'] {
+  border-style: dashed;
+}
+
+/* ------------------------------------------------------------------
+   10. THE DAY PICKER AND THE ACTIONS
+   ------------------------------------------------------------------ */
+.kkMind-dayRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kkMind-dayRow select {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper-soft, var(--paper));
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8rem;
+}
+.kkMind-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ------------------------------------------------------------------
+   11. SMALL SCREENS
+   The charts fold, the numbers stay readable.
+   ------------------------------------------------------------------ */
+@media (max-width: 560px) {
+  .kkMind-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .kkMind-hours {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    height: 92px;
+  }
+  .kkMind-load__chart {
+    height: 100px;
+  }
+  .kkMind-exam {
+    flex-wrap: wrap;
+  }
+  .kkMind-exam__btn {
+    width: 100%;
+  }
+}
+
+/* --- the command brain lives in the room now ------------------------- */
+.kkMind-card--commands {
+  border-style: dashed;
+}
+.kkMind-card--commands .kkMind-card__head .hint {
+  opacity: 0.75;
+  font-size: 0.82rem;
+}
+.kkMind-card--commands .settingRow {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.kkMind-card--commands .kk-brain-input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+.kkMind-card--commands .kk-brain-out {
+  margin-block-start: 4px;
+}
+.kkMind-card--commands .kk-brain-out > button {
+  align-self: flex-start;
+}

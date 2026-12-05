@@ -265,6 +265,7 @@
       visibleSectionsTitle: 'الأقسام الظاهرة',
       showDashboard: 'لوحة التحكم',
       showToday: 'النهاردة',
+      showMind: 'العقل المساعد',
       showWeek: 'الأسبوع',
       showHomework: 'الواجبات',
       showExams: 'الامتحانات',
@@ -554,6 +555,7 @@
       visibleSectionsTitle: 'Visible sections',
       showDashboard: 'Dashboard',
       showToday: 'Today',
+      showMind: 'Mind',
       showWeek: 'Week',
       showHomework: 'Homework',
       showExams: 'Exams',
@@ -684,6 +686,9 @@
     document.querySelector('.tabs').setAttribute('aria-label', tr('sections'));
     document.querySelector('[data-view="dashboard"]').textContent = tr('dashboard');
     document.querySelector('[data-view="today"]').textContent = tr('today');
+    document.querySelectorAll('[data-view="mind"]').forEach(function (tab) {
+      tab.textContent = tr('showMind');
+    });
     document.querySelector('[data-view="week"]').textContent = tr('week');
     var hwTab = document.querySelector('[data-view="hw"]');
     if (hwTab && hwTab.firstChild) hwTab.firstChild.nodeValue = tr('homework') + ' ';
@@ -1250,6 +1255,7 @@
   var VISIBLE_SECTION_KEYS = {
     dashboard: 'showDashboard',
     today: 'showToday',
+    mind: 'showMind',
     week: 'showWeek',
     hw: 'showHomework',
     exams: 'showExams',
@@ -8165,6 +8171,7 @@
     [
       'dashboard',
       'today',
+      'mind',
       'week',
       'track',
       'hw',
@@ -10369,6 +10376,18 @@
         note: String(data.note == null ? '' : data.note).slice(0, 300),
         day: Math.max(0, Math.min(6, Math.round(Number(data.day) || 0))),
       });
+      return true;
+    },
+    /* The mind moves a clashing appointment to a free window. The old
+       entry goes to the recycle bin, like any other deletion. */
+    removeScheduleEntry: function (id) {
+      var target = String(id == null ? '' : id);
+      if (!target) return false;
+      var exists = (state.entries || []).some(function (entry) {
+        return String(entry.id) === target;
+      });
+      if (!exists) return false;
+      remove('entries', target);
       return true;
     },
     /* The brain adds homework and exams through the same records the
