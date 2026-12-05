@@ -939,8 +939,8 @@
         say(language, 'أكثر مادة محتاجة: ' + (row.name || 'واجب'), 'The subject that needs you most: ' + (row.name || 'homework')),
         say(
           language,
-          'عليها ' + row.minutes + ' دقيقة شغل مستنيك وذاكرت منها ' + row.studied + ' دقيقة آخر ' + (load.days || 7) + ' يوم.',
-          'It holds ' + row.minutes + ' minutes of work waiting and you covered ' + row.studied + ' minutes of it in the last days.',
+          'عليها ' + row.minutes + ' دقيقة واجبات وشغل مستنيك، وذاكرت المادة ' + row.studied + ' دقيقة آخر ' + (load.days || 7) + ' يوم.',
+          'It has ' + row.minutes + ' minutes of pending homework, and you studied the subject for ' + row.studied + ' minutes in the last days.',
         ),
         [say(language, 'الفرق = قدر ما تأخرت', 'the gap is how far behind you are')],
         load.confidence,
