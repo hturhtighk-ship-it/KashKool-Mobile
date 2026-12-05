@@ -1,0 +1,197 @@
+/* ================================================================
+   KASHKOOL MIND — V84 QUICK NAVIGATION & INTERACTION POLISH
+   Small, useful motion; fast section jumps; accessible focus states.
+   All accents continue to follow the active KashKool theme.
+   ================================================================ */
+
+/* A compact navigation rail lives inside the hero, so it stays close
+   to the live summary without adding another dashboard card. */
+.kkMind-shortcuts {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  margin-block-start: 3px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
+}
+.kkMind-shortcuts__label {
+  flex: 0 0 auto;
+  margin-inline-end: 3px;
+  color: var(--ink-faint);
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .045em;
+}
+.kkMind-shortcuts a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 35px;
+  padding: 7px 11px;
+  border: 1px solid color-mix(in srgb, var(--kk-signature, var(--mark)) 22%, var(--line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--paper) 88%, var(--kk-signature, var(--mark)) 12%);
+  color: var(--ink-soft);
+  font-size: .72rem;
+  font-weight: 750;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color .18s ease,
+    background .18s ease,
+    border-color .18s ease,
+    box-shadow .18s ease,
+    transform .18s ease;
+}
+.kkMind-shortcuts a::after {
+  content: "↗";
+  color: var(--kk-signature, var(--mark));
+  font-size: .76rem;
+  opacity: .78;
+  transition: transform .18s ease;
+}
+.kkMind-shortcuts a:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--kk-signature, var(--mark)) 55%, var(--line));
+  background: color-mix(in srgb, var(--kk-signature, var(--mark)) 13%, var(--paper));
+  color: var(--ink);
+  box-shadow: 0 7px 17px color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.kkMind-shortcuts a:hover::after { transform: translate(1px, -1px); }
+.kkMind-shortcuts a:active { transform: translateY(0) scale(.98); }
+
+#kkMindPlan,
+#kkMindReadiness,
+#kkMindLearning,
+#kkMindAskInput,
+#kk-brain-card {
+  scroll-margin-block-start: 22px;
+}
+
+/* The hero ornament moves only with transform, keeping the animation
+   inexpensive even on a modest phone or an older laptop. */
+.kkMind-hero::after {
+  animation: kkMindHaloFloatV84 13s ease-in-out infinite;
+  transform-origin: center;
+}
+@keyframes kkMindHaloFloatV84 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(0, -6px, 0) scale(1.012); }
+}
+
+/* Make keyboard navigation as clear as pointer hover. */
+#view-mind :is(button, a, input, select):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--kk-signature, var(--mark)) 72%, transparent);
+  outline-offset: 3px;
+}
+.kkMind-card:focus-within {
+  border-color: color-mix(in srgb, var(--kk-signature, var(--mark)) 35%, var(--line));
+  box-shadow:
+    0 12px 30px color-mix(in srgb, var(--ink) 7%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--kk-signature, var(--mark)) 9%, transparent);
+}
+.kkMind-actions button,
+.kkMind-card--ask .kkMind-ask button,
+.kkMind-card--command-center .settingRow button,
+#view-mind .kkMind-refresh {
+  transition:
+    transform .16s ease,
+    box-shadow .16s ease,
+    border-color .16s ease,
+    filter .16s ease;
+}
+.kkMind-actions button:hover,
+.kkMind-card--ask .kkMind-ask button:hover,
+.kkMind-card--command-center .settingRow button:hover {
+  transform: translateY(-2px);
+  filter: saturate(1.08);
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.kkMind-actions button:active,
+.kkMind-card--ask .kkMind-ask button:active,
+.kkMind-card--command-center .settingRow button:active {
+  transform: translateY(0) scale(.985);
+}
+
+/* A clearer visual rhythm for the task timeline and the chart bars. */
+.kkMind-card--plan .kk-advisor-block {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 20%, transparent);
+}
+.kkMind-card--plan .kk-advisor-block[data-kind='study'] {
+  border-inline-start: 3px solid var(--kk-signature, var(--mark));
+}
+.kkMind-card--plan .kk-advisor-block[data-kind='exam'] {
+  border-inline-start: 3px solid color-mix(in srgb, var(--danger, #d9534f) 78%, var(--line));
+}
+.kkMind-hour__bar,
+.kkMind-load__bar {
+  transition:
+    height .32s cubic-bezier(.2,.7,.2,1),
+    transform .2s ease,
+    filter .2s ease;
+}
+.kkMind-hour.is-peak .kkMind-hour__bar {
+  filter: saturate(1.12);
+}
+.kkMind-load__day.is-current b {
+  color: var(--kk-signature, var(--mark));
+  font-weight: 850;
+}
+
+/* Give the learning and promise panels a little more visual structure. */
+.kkMind-card--learning,
+.kkMind-card--promise,
+.kkMind-card--readiness {
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--paper) 97%, var(--kk-signature, var(--mark)) 3%), var(--paper));
+}
+.kkMind-card--learning:focus-within,
+.kkMind-card--promise:focus-within,
+.kkMind-card--readiness:focus-within {
+  background:
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--kk-signature, var(--mark)) 7%, transparent), transparent 58%),
+    var(--paper);
+}
+
+@media (max-width: 680px) {
+  .kkMind-shortcuts {
+    flex-wrap: nowrap;
+    gap: 7px;
+    margin-inline: -2px;
+    padding: 11px 2px 3px;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .kkMind-shortcuts::-webkit-scrollbar { display: none; }
+  .kkMind-shortcuts__label { display: none; }
+  .kkMind-shortcuts a { flex: 0 0 auto; min-height: 36px; }
+}
+@media (max-width: 390px) {
+  .kkMind-shortcuts a { padding-inline: 10px; font-size: .68rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kkMind-hero::after { animation: none !important; }
+  .kkMind-shortcuts a,
+  .kkMind-shortcuts a::after,
+  .kkMind-actions button,
+  .kkMind-card--ask .kkMind-ask button,
+  .kkMind-card--command-center .settingRow button,
+  #view-mind .kkMind-refresh,
+  .kkMind-hour__bar,
+  .kkMind-load__bar {
+    transition: none !important;
+  }
+  .kkMind-shortcuts a:hover,
+  .kkMind-actions button:hover,
+  .kkMind-card--ask .kkMind-ask button:hover,
+  .kkMind-card--command-center .settingRow button:hover {
+    transform: none;
+  }
+}
