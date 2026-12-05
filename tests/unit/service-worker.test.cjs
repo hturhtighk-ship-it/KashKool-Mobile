@@ -26,7 +26,10 @@ function createHarness(options = {}) {
 
   const cache = {
     addAll: async files => { calls.precached = files.slice(); },
-    put: async (request, response) => { memory.set(cacheKey(request), response); },
+    put: async (request, response) => {
+      if (options.cachePutFailure) throw new Error('cache storage is full');
+      memory.set(cacheKey(request), response);
+    },
     match: async request => memory.get(cacheKey(request)),
   };
 
@@ -104,6 +107,16 @@ test('a successful same-origin response is returned and cached', async () => {
 
   assert.equal(await response.text(), 'network response');
   assert.ok(app.memory.has(request.url));
+});
+
+test('a cache storage failure does not discard a successful network response', async () => {
+  const app = createHarness({ cachePutFailure: true });
+  const request = { url: 'https://app.example/assets/app.js', method: 'GET', mode: 'cors' };
+  const response = await dispatchFetch(app.listeners.fetch, request);
+
+  assert.equal(await response.text(), 'network response');
+  assert.equal(response.status, 200);
+  assert.equal(app.memory.has(request.url), false);
 });
 
 test('an offline request can use its exact cached response', async () => {
