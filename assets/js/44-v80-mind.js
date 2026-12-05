@@ -153,19 +153,13 @@
     return say(language, 'ضعيف', 'thin data');
   }
 
-  /* A quick-start action must never replace a session that is already
-     running, paused with progress, or in its break phase. */
   function studySessionGate(timer) {
-    timer = timer && typeof timer === 'object' ? timer : {};
+    timer = timer || {};
     if (timer.running) return { ok: false, reason: 'running' };
     if (timer.mode && timer.mode !== 'work') return { ok: false, reason: 'break' };
-
-    var total = Math.max(0, toNumber(timer.total));
-    var remaining = Math.max(0, toNumber(timer.remaining));
-    var logged = Math.max(0, toNumber(timer.loggedSec));
-    var hasProgress = logged > 0 || (total > 0 && remaining < total - 1);
-    if (hasProgress) return { ok: false, reason: 'paused' };
-
+    var total = toNumber(timer.total);
+    if (toNumber(timer.loggedSec) > 0 || (total > 0 && toNumber(timer.remaining) < total - 1))
+      return { ok: false, reason: 'paused' };
     return { ok: true, reason: 'ready' };
   }
 
@@ -2384,14 +2378,14 @@
           if (core && typeof core.goTo === 'function') core.goTo('pomo');
           var language = currentLanguage();
           var message = result && result.reason === 'running'
-            ? (language === 'en' ? 'A focus session is already running. Finish or pause it before starting another.' : 'فيه جلسة تركيز شغالة بالفعل. خلّصها أو أوقفها مؤقتًا قبل ما تبدأ جلسة جديدة.')
+            ? (language === 'en' ? 'A focus session is already running. Finish it first.' : 'فيه جلسة شغالة بالفعل. خلّصها الأول.')
             : result && result.reason === 'paused'
-              ? (language === 'en' ? 'You have a paused session with progress. Resume or reset it first so its time is not lost.' : 'عندك جلسة متوقفة وفيها وقت متسجل. كمّلها أو صفّرها الأول عشان وقتها ما يضيعش.')
+              ? (language === 'en' ? 'Resume or reset your paused session first.' : 'كمّل الجلسة المتوقفة أو صفّرها الأول.')
               : result && result.reason === 'break'
-                ? (language === 'en' ? 'The timer is in a break phase. Finish or skip the break before starting study.' : 'المؤقّت في وقت راحة. خلّص الراحة أو تخطّاها قبل ما تبدأ المذاكرة.')
+                ? (language === 'en' ? 'Finish or skip the break first.' : 'خلّص وقت الراحة أو تخطّاه الأول.')
                 : result && result.reason === 'subject-missing'
-                  ? (language === 'en' ? 'This subject no longer exists. Refresh the plan and try again.' : 'المادة دي مش موجودة دلوقتي. حدّث الخطة وجرب تاني.')
-                  : (language === 'en' ? 'The focus timer is not available right now.' : 'مؤقّت التركيز مش متاح دلوقتي.');
+                  ? (language === 'en' ? 'Subject not found. Refresh the plan.' : 'المادة مش موجودة. حدّث الخطة.')
+                  : (language === 'en' ? 'Focus timer unavailable.' : 'المؤقّت مش متاح دلوقتي.');
           notify(message);
         });
       }
