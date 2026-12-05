@@ -268,10 +268,27 @@
       var started = toNumber(session.startedAt);
       if (!started || started < from) return;
       var hour = new Date(started).getHours();
-      if (!buckets[hour]) buckets[hour] = { hour: hour, sessions: 0, scoreSum: 0, minutes: 0 };
-      buckets[hour].sessions += 1;
-      buckets[hour].scoreSum += toNumber(session.score);
-      buckets[hour].minutes += toNumber(session.actualMinutes);
+      if (!buckets[hour]) {
+        buckets[hour] = { hour: hour, sessions: 0, scoreSum: 0, scoredSessions: 0, minutes: 0 };
+      }
+      var bucket = buckets[hour];
+      bucket.sessions += 1;
+      bucket.minutes += toNumber(session.actualMinutes);
+
+      /* Missing or out-of-range scores are not evidence of focus quality. */
+      var rawScore = session.score;
+      var score = Number(rawScore);
+      var hasScore =
+        rawScore !== null &&
+        rawScore !== undefined &&
+        String(rawScore).trim() !== '' &&
+        isFinite(score) &&
+        score >= 0 &&
+        score <= 100;
+      if (hasScore) {
+        bucket.scoreSum += score;
+        bucket.scoredSessions += 1;
+      }
     });
 
     var hours = [];
@@ -279,41 +296,54 @@
     for (var h = 0; h < 24; h++) {
       var bucket = buckets[h];
       if (!bucket) {
-        hours.push({ hour: h, sessions: 0, score: 0, minutes: 0 });
+        hours.push({ hour: h, sessions: 0, scoredSessions: 0, score: 0, minutes: 0 });
         continue;
       }
       var row = {
         hour: h,
         sessions: bucket.sessions,
-        score: Math.round(bucket.scoreSum / bucket.sessions),
+        scoredSessions: bucket.scoredSessions,
+        score: bucket.scoredSessions ? Math.round(bucket.scoreSum / bucket.scoredSessions) : 0,
         minutes: Math.round(bucket.minutes),
       };
       hours.push(row);
       used.push(row);
     }
 
-    var ranked = used.slice().sort(function (a, b) {
-      return b.score - a.score || b.sessions - a.sessions || a.hour - b.hour;
-    });
+    var ranked = used
+      .filter(function (row) {
+        return row.scoredSessions > 0;
+      })
+      .sort(function (a, b) {
+        return b.score - a.score || b.scoredSessions - a.scoredSessions || a.hour - b.hour;
+      });
     var top = ranked.length ? ranked[0].score : 0;
     var peakHours = ranked
       .filter(function (row) {
-        return top > 0 && row.score >= top * 0.85;
+        /* One good session is a hint, not a reliable personal peak. */
+        return row.scoredSessions >= 2 && top > 0 && row.score >= top * 0.85;
       })
       .map(function (row) {
         return row.hour;
       });
+    var totalSessions = used.reduce(function (sum, row) {
+      return sum + row.sessions;
+    }, 0);
+    var scoredSessions = used.reduce(function (sum, row) {
+      return sum + row.scoredSessions;
+    }, 0);
 
     return {
       hours: hours,
       peakHours: peakHours,
       best: ranked.slice(0, 3),
       worst: ranked.slice(-3).reverse(),
-      sessions: used.length,
+      sessions: totalSessions,
+      scoredSessions: scoredSessions,
       totalMinutes: used.reduce(function (sum, row) {
         return sum + row.minutes;
       }, 0),
-      confidence: confidenceFor(used.length),
+      confidence: confidenceFor(scoredSessions),
     };
   }
 
@@ -358,7 +388,8 @@
     var rows = Object.keys(pending).map(function (subjectId) {
       var row = pending[subjectId];
       row.studied = Math.round(studied[subjectId] || 0);
-      row.gap = Math.max(0, row.minutes - row.studied);
+      /* Studying a subject does not prove that a specific homework item is done. */
+      row.gap = row.minutes;
       return row;
     });
     rows.sort(function (a, b) {
@@ -381,6 +412,113 @@
           return session && toNumber(session.startedAt) >= from;
         }).length,
       ),
+    };
+  }
+
+  /* ==============================================================
+     3A. THE LEARNING MEMORY — patterns from real focus rounds
+     --------------------------------------------------------------
+     This is an on-device summary, not a claim to know the learner.
+     It keeps measurable signals separate: focus scores, goal outcomes,
+     completed study steps, and actual time versus planned time.
+     ============================================================== */
+  function learningProfile(sessions, options) {
+    options = options || {};
+    var now = options.now ? new Date(options.now) : new Date();
+    var days = Math.max(1, Math.round(toNumber(options.days) || 30));
+    var from = now.getTime() - days * 86400000;
+    var overall = createLearningBucket();
+    var bySubject = {};
+
+    (Array.isArray(sessions) ? sessions : []).forEach(function (session) {
+      if (!session) return;
+      var started = toNumber(session.startedAt);
+      if (!started || started < from) return;
+
+      addLearningSample(overall, session);
+      var subjectId = String(session.subjectId || '').trim();
+      if (subjectId) {
+        if (!bySubject[subjectId]) bySubject[subjectId] = createLearningBucket();
+        addLearningSample(bySubject[subjectId], session);
+      }
+    });
+
+    var subjects = {};
+    Object.keys(bySubject).forEach(function (subjectId) {
+      subjects[subjectId] = summarizeLearningBucket(bySubject[subjectId]);
+    });
+
+    return {
+      days: days,
+      overall: summarizeLearningBucket(overall),
+      bySubject: subjects,
+    };
+  }
+
+  function createLearningBucket() {
+    return {
+      sessions: 0,
+      scoreSum: 0,
+      scoredSessions: 0,
+      plannedMinutes: 0,
+      actualMinutes: 0,
+      goalAnswered: 0,
+      goalHit: 0,
+      stepsDone: 0,
+      stepsPlanned: 0,
+    };
+  }
+
+  function addLearningSample(bucket, session) {
+    bucket.sessions += 1;
+
+    var score = Number(session.score);
+    if (
+      session.score !== null &&
+      session.score !== undefined &&
+      String(session.score).trim() !== '' &&
+      isFinite(score) &&
+      score >= 0 &&
+      score <= 100
+    ) {
+      bucket.scoreSum += score;
+      bucket.scoredSessions += 1;
+    }
+
+    var planned = Math.max(0, toNumber(session.plannedMinutes));
+    var actual = Math.max(0, toNumber(session.actualMinutes));
+    if (planned > 0) {
+      bucket.plannedMinutes += planned;
+      bucket.actualMinutes += actual;
+    }
+
+    if (session.goalHit === true || session.goalHit === false) {
+      bucket.goalAnswered += 1;
+      if (session.goalHit === true) bucket.goalHit += 1;
+    }
+
+    var stepsPlanned = Math.max(0, Math.round(toNumber(session.stepsPlanned)));
+    if (stepsPlanned > 0) {
+      var stepsDone = Math.max(0, Math.round(toNumber(session.stepsDone)));
+      bucket.stepsPlanned += stepsPlanned;
+      bucket.stepsDone += Math.min(stepsDone, stepsPlanned);
+    }
+  }
+
+  function summarizeLearningBucket(bucket) {
+    return {
+      sessions: bucket.sessions,
+      scoredSessions: bucket.scoredSessions,
+      averageScore: bucket.scoredSessions ? Math.round(bucket.scoreSum / bucket.scoredSessions) : null,
+      plannedMinutes: round1(bucket.plannedMinutes),
+      actualMinutes: round1(bucket.actualMinutes),
+      goalAnswered: bucket.goalAnswered,
+      goalHit: bucket.goalHit,
+      goalHitRate: bucket.goalAnswered ? Math.round((bucket.goalHit / bucket.goalAnswered) * 100) : null,
+      stepsDone: bucket.stepsDone,
+      stepsPlanned: bucket.stepsPlanned,
+      stepCompletion: bucket.stepsPlanned ? Math.round((bucket.stepsDone / bucket.stepsPlanned) * 100) : null,
+      confidence: confidenceFor(bucket.sessions),
     };
   }
 
@@ -523,7 +661,9 @@
         }, 0);
         var pending = subjectPending[String(exam.subjectId || '')] || 0;
         var coverage = pending > 0 ? clamp(plannedMinutes / pending, 0, 1) : clamp(plannedMinutes / neededMinutes, 0, 1);
-        var readiness = Math.round(clamp(plannedMinutes / neededMinutes, 0, 1) * 0.6 + coverage * 0.4 * 100);
+        var readiness = Math.round(
+          (clamp(plannedMinutes / neededMinutes, 0, 1) * 0.6 + coverage * 0.4) * 100,
+        );
 
         return {
           id: exam.id,
@@ -799,8 +939,8 @@
         say(language, 'أكثر مادة محتاجة: ' + (row.name || 'واجب'), 'The subject that needs you most: ' + (row.name || 'homework')),
         say(
           language,
-          'عليها ' + row.minutes + ' دقيقة شغل مستنيك وذاكرت منها ' + row.studied + ' دقيقة آخر ' + (load.days || 7) + ' يوم.',
-          'It holds ' + row.minutes + ' minutes of work waiting and you covered ' + row.studied + ' minutes of it in the last days.',
+          'عليها ' + row.minutes + ' دقيقة واجبات وشغل مستنيك، وذاكرت المادة ' + row.studied + ' دقيقة آخر ' + (load.days || 7) + ' يوم.',
+          'It has ' + row.minutes + ' minutes of pending homework, and you studied the subject for ' + row.studied + ' minutes in the last days.',
         ),
         [say(language, 'الفرق = قدر ما تأخرت', 'the gap is how far behind you are')],
         load.confidence,
@@ -1058,6 +1198,7 @@
 
       var forecastData = forecast(tasks, week, { pace: pace });
       var readiness = examReadiness(tasks, week, { now: now, pace: pace, workMinutes: pomo.work });
+      var learning = learningProfile(sessions, { now: now, days: 30 });
       var fixes = conflictFix(tasks, { dayStart: '07:00', dayEnd: '23:00' });
       var promises = promiseState(loadPromises(), tasks, { now: now });
 
@@ -1088,6 +1229,7 @@
         hours: hours,
         load: load,
         readiness: readiness,
+        learning: learning,
         fixes: fixes,
         promises: promises,
         forecast: forecastData,
@@ -1429,6 +1571,99 @@
         '</p>';
     }
 
+    function renderLearningProfile(context) {
+      var host = $('kkMindLearning');
+      if (!host) return;
+      var language = context.language;
+      var english = language === 'en';
+      var profile = context.learning;
+      var overall = profile && profile.overall ? profile.overall : null;
+
+      if (!overall || !overall.sessions) {
+        host.innerHTML =
+          '<div class="kk-sync-empty">' +
+          (english
+            ? 'No focus history in the last 30 days yet. Record a few sessions and the mind will start learning your patterns.'
+            : 'لسه مفيش جلسات تركيز في آخر 30 يوم. سجّل شوية جلسات، والعقل هيبدأ يلاحظ أنماط مذاكرتك.') +
+          '</div>';
+        return;
+      }
+
+      function metric(label, value, note) {
+        return (
+          '<div class="kkMind-memory__stat"><span>' +
+          esc(label) +
+          '</span><b>' +
+          esc(value) +
+          '</b><small>' +
+          esc(note) +
+          '</small></div>'
+        );
+      }
+
+      function percent(value) {
+        return value === null || value === undefined ? '—' : String(value) + '%';
+      }
+
+      var score = overall.averageScore === null ? '—' : String(overall.averageScore) + '/100';
+      var goalRate = percent(overall.goalHitRate);
+      var stepRate = percent(overall.stepCompletion);
+      var time = Math.round(overall.actualMinutes) + ' / ' + Math.round(overall.plannedMinutes) + ' ' +
+        (english ? 'min' : 'دقيقة');
+      var subjectNames = {};
+      (context.data && Array.isArray(context.data.subjects) ? context.data.subjects : []).forEach(function (subject) {
+        if (subject && subject.id) subjectNames[String(subject.id)] = subject.name || subject.title || '';
+      });
+
+      var subjectRows = Object.keys(profile.bySubject || {})
+        .map(function (subjectId) {
+          return {
+            id: subjectId,
+            name: subjectNames[subjectId] || subjectId,
+            stats: profile.bySubject[subjectId],
+          };
+        })
+        .sort(function (a, b) {
+          return b.stats.sessions - a.stats.sessions || a.name.localeCompare(b.name);
+        })
+        .map(function (row) {
+          var subjectScore = row.stats.averageScore === null ? '—' : String(row.stats.averageScore) + '/100';
+          return (
+            '<div class="kkMind-memory__subject"><b>' +
+            esc(row.name) +
+            '</b><span>' +
+            esc(String(row.stats.sessions) + ' ' + (english ? 'rounds' : 'جلسة')) +
+            '</span><span>' +
+            esc((english ? 'Focus ' : 'التركيز ') + subjectScore) +
+            '</span><span>' +
+            esc((english ? 'Goals ' : 'تحقيق الهدف ') + percent(row.stats.goalHitRate)) +
+            '</span><span>' +
+            esc((english ? 'Steps ' : 'إكمال الخطوات ') + percent(row.stats.stepCompletion)) +
+            '</span></div>'
+          );
+        })
+        .join('');
+
+      host.innerHTML =
+        '<div class="kkMind-memory__head"><span>' +
+        (english ? 'Based on your last 30 days' : 'بناءً على آخر 30 يوم') +
+        '</span><span class="kkMind-conf" data-level="' +
+        esc(overall.confidence.level) +
+        '">' +
+        esc(confidenceLabel(overall.confidence, language)) +
+        '</span></div><div class="kkMind-memory__stats">' +
+        metric(english ? 'Focus rounds' : 'جلسات التركيز', String(overall.sessions), english ? 'recorded sessions' : 'جلسة مسجلة') +
+        metric(english ? 'Average focus' : 'متوسط التركيز', score, english ? 'valid focus scores' : 'من التقييمات الصحيحة') +
+        metric(english ? 'Goal reached' : 'تحقيق الهدف', goalRate, String(overall.goalHit) + '/' + String(overall.goalAnswered) + (english ? ' answered' : ' إجابة')) +
+        metric(english ? 'Steps completed' : 'إكمال الخطوات', stepRate, String(overall.stepsDone) + '/' + String(overall.stepsPlanned) + (english ? ' steps' : ' خطوة')) +
+        metric(english ? 'Actual / planned time' : 'الوقت الفعلي / المخطط', time, english ? 'minutes across recorded rounds' : 'دقيقة في الجلسات المسجلة') +
+        '</div><div class="kkMind-memory__subjects">' +
+        (subjectRows || '<div class="kk-sync-empty">' +
+          (english ? 'No subject-linked sessions recorded yet.' : 'مفيش جلسات مرتبطة بمواد دراسية لسه.') +
+          '</div>') +
+        '</div>';
+    }
+
     function renderReadiness(context) {
       var host = $('kkMindReadiness');
       if (!host) return;
@@ -1750,6 +1985,7 @@
       renderPlan(context);
       renderLoad(context);
       renderReadiness(context);
+      renderLearningProfile(context);
       renderPromise(context);
       renderAdvice(context);
       renderAnswers(context);
@@ -2203,6 +2439,7 @@
     attentionCost: attentionCost,
     hourProfile: hourProfile,
     subjectLoad: subjectLoad,
+    learningProfile: learningProfile,
     forecast: forecast,
     examReadiness: examReadiness,
     conflictFix: conflictFix,

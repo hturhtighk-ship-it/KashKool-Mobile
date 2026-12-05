@@ -107,6 +107,75 @@ test('the hour map says when it has too little data to be sure', () => {
   const hours = Mind.hourProfile([session({ score: 90 })], { now: NOW, days: 30 });
   assert.equal(hours.confidence.level, 'low');
   assert.equal(hours.sessions, 1);
+  assert.deepEqual(hours.peakHours, [], 'one scored round cannot establish a peak hour');
+});
+
+
+test('the learning memory keeps honest focus, goal, step and per-subject signals', () => {
+  const sessions = [
+    session({
+      id: 'm1',
+      subjectId: 's1',
+      plannedMinutes: 30,
+      actualMinutes: 30,
+      score: 90,
+      goalHit: true,
+      stepsPlanned: 2,
+      stepsDone: 2,
+    }),
+    session({
+      id: 'm2',
+      subjectId: 's1',
+      startedAt: NOW.getTime() + 1000,
+      plannedMinutes: 30,
+      actualMinutes: 45,
+      score: 70,
+      goalHit: false,
+      stepsPlanned: 2,
+      stepsDone: 1,
+    }),
+    session({
+      id: 'm3',
+      subjectId: 's2',
+      startedAt: NOW.getTime() + 2000,
+      plannedMinutes: 20,
+      actualMinutes: 20,
+      score: 100,
+      goalHit: true,
+      stepsPlanned: 1,
+      stepsDone: 1,
+    }),
+    session({
+      id: 'old',
+      startedAt: NOW.getTime() - 45 * 86400000,
+      score: 10,
+    }),
+  ];
+
+  const profile = Mind.learningProfile(sessions, { now: NOW, days: 30 });
+  assert.equal(profile.overall.sessions, 3);
+  assert.equal(profile.overall.averageScore, 87);
+  assert.equal(profile.overall.goalHitRate, 67);
+  assert.equal(profile.overall.stepCompletion, 80);
+  assert.equal(profile.overall.plannedMinutes, 80);
+  assert.equal(profile.overall.actualMinutes, 95);
+  assert.equal(profile.bySubject.s1.averageScore, 80);
+  assert.equal(profile.bySubject.s1.goalHitRate, 50);
+  assert.equal(profile.bySubject.s1.stepCompletion, 75);
+  assert.equal(profile.bySubject.s2.sessions, 1);
+});
+
+test('invalid focus scores do not bias the hour map or create a peak', () => {
+  const hours = Mind.hourProfile(
+    [
+      session({ score: 95 }),
+      session({ id: 'missing-score', score: null, startedAt: NOW.getTime() + 1000 }),
+    ],
+    { now: NOW, days: 30 },
+  );
+  assert.equal(hours.sessions, 2);
+  assert.equal(hours.scoredSessions, 1);
+  assert.deepEqual(hours.peakHours, []);
 });
 
 test('the plan waits for the peak hour when the work can wait', () => {
@@ -199,6 +268,7 @@ test('the subject load shows which material is falling behind', () => {
   assert.equal(load.rows[0].items, 2);
   assert.equal(load.rows[0].studied, 0);
   assert.equal(load.rows[1].studied, 40);
+  assert.equal(load.rows[1].gap, load.rows[1].minutes, 'general study time must not mark a specific homework item as completed');
 });
 
 test('the forecast says the hour a task will really be finished', () => {
@@ -241,7 +311,22 @@ test('the readiness of an exam counts the planned sessions and the coverage', ()
   assert.equal(exam.sessionsNeeded, 3);
   assert.ok(exam.sessionsPlanned >= 1, 'the week plans at least one review');
   assert.ok(exam.readiness > 0);
-  assert.equal(exam.ready, false);
+  assert.equal(exam.ready, true, 'the corrected readiness score recognizes fully planned revision and covered homework');
+});
+
+
+test('exam readiness is a true percentage from zero to one hundred', () => {
+  const tasks = [{ id: 'x1', type: 'exam', title: 'Math', date: '2026-03-12', subjectId: 's1' }];
+  function readinessFor(minutes) {
+    const blocks = minutes > 0
+      ? [{ kind: 'study', type: 'exam-prep', sourceId: 'x1', minutes }]
+      : [];
+    const week = { days: [{ date: TODAY, offset: 0, plan: { blocks } }] };
+    return Mind.examReadiness(tasks, week, { now: NOW, examPrepMinutes: 60 })[0].readiness;
+  }
+  assert.equal(readinessFor(0), 0);
+  assert.equal(readinessFor(30), 50);
+  assert.equal(readinessFor(60), 100);
 });
 
 test('an exam in the past is not measured', () => {

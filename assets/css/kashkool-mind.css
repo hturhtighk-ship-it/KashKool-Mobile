@@ -510,3 +510,19 @@
 .kkMind-card--commands .kk-brain-out > button {
   align-self: flex-start;
 }
+
+/* v81 learning-memory card */
+.kkMind-memory-card{overflow:hidden}
+.kkMind-memory__head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-block-end:10px;color:var(--ink-faint);font-size:.74rem}
+.kkMind-memory__stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.kkMind-memory__stat{display:flex;flex-direction:column;min-width:0;gap:4px;padding:10px;border:1px solid var(--line);border-radius:11px;background:var(--paper-soft,var(--paper))}
+.kkMind-memory__stat>span,.kkMind-memory__stat>small{color:var(--ink-faint);overflow-wrap:anywhere}
+.kkMind-memory__stat>span{font-size:.7rem}
+.kkMind-memory__stat>b{color:var(--ink);font-size:1.08rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kkMind-memory__stat>small{font-size:.66rem}
+.kkMind-memory__subjects{display:grid;gap:7px;margin-block-start:10px}
+.kkMind-memory__subject{display:grid;grid-template-columns:minmax(100px,1.2fr) repeat(4,minmax(0,1fr));align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--paper-soft,var(--paper));font-size:.75rem}
+.kkMind-memory__subject>b,.kkMind-memory__subject>span{min-width:0;overflow-wrap:anywhere}
+.kkMind-memory__subject>b{color:var(--ink)}
+.kkMind-memory__subject>span{color:var(--ink-soft);font-size:.7rem}
+@media(max-width:760px){.kkMind-memory__stats{grid-template-columns:repeat(2,minmax(0,1fr))}.kkMind-memory__subject{grid-template-columns:repeat(2,minmax(0,1fr))}.kkMind-memory__subject>b{grid-column:1/-1}}
