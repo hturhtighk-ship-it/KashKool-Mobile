@@ -153,6 +153,22 @@
     return say(language, 'ضعيف', 'thin data');
   }
 
+  /* A quick-start action must never replace a session that is already
+     running, paused with progress, or in its break phase. */
+  function studySessionGate(timer) {
+    timer = timer && typeof timer === 'object' ? timer : {};
+    if (timer.running) return { ok: false, reason: 'running' };
+    if (timer.mode && timer.mode !== 'work') return { ok: false, reason: 'break' };
+
+    var total = Math.max(0, toNumber(timer.total));
+    var remaining = Math.max(0, toNumber(timer.remaining));
+    var logged = Math.max(0, toNumber(timer.loggedSec));
+    var hasProgress = logged > 0 || (total > 0 && remaining < total - 1);
+    if (hasProgress) return { ok: false, reason: 'paused' };
+
+    return { ok: true, reason: 'ready' };
+  }
+
   /* ==============================================================
      1. THE PACE — how long things really take you
      --------------------------------------------------------------
@@ -1445,6 +1461,17 @@
           var score = block.score == null ? '' : '<span class="kk-advisor-score">' + block.score + '</span>';
           var live = block.now ? '<span class="kk-advisor-now">' + (language === 'en' ? 'now' : 'دلوقتي') + '</span>' : '';
           var upcoming = block.next ? '<span class="kk-advisor-next">' + (language === 'en' ? 'next' : 'الجاي') + '</span>' : '';
+          var startStudy = block.kind === 'study'
+            ? '<button class="kkMind-startStudy" type="button" data-start-study data-subject-id="' +
+              esc(block.subjectId || '') +
+              '" title="' +
+              esc(language === 'en'
+                ? 'Start the current focus preset and record the time for this subject.'
+                : 'ابدأ جلسة التركيز الحالية وسجّل وقتها على المادة دي.') +
+              '">' +
+              (language === 'en' ? 'Start focus session' : 'ابدأ جلسة تركيز') +
+              '</button>'
+            : '';
           return (
             '<div class="kk-advisor-block" data-kind="' +
             esc(block.kind) +
@@ -1462,7 +1489,9 @@
             reasons +
             parts +
             score +
-            '</div></div></div>'
+            '</div>' +
+            startStudy +
+            '</div></div>'
           );
         })
         .join('');
@@ -2338,6 +2367,35 @@
         fixConflict(row.id);
       });
 
+      var planHost = $('kkMindPlan');
+      if (planHost && !planHost.__mindStartBound) {
+        planHost.__mindStartBound = true;
+        planHost.addEventListener('click', function (event) {
+          var button = event.target.closest ? event.target.closest('[data-start-study]') : null;
+          if (!button) return;
+
+          var core = window.KashKoolCore;
+          var result = core && typeof core.startStudySession === 'function'
+            ? core.startStudySession(button.getAttribute('data-subject-id') || '')
+            : { ok: false, reason: 'unavailable' };
+
+          if (result && result.ok) return;
+
+          if (core && typeof core.goTo === 'function') core.goTo('pomo');
+          var language = currentLanguage();
+          var message = result && result.reason === 'running'
+            ? (language === 'en' ? 'A focus session is already running. Finish or pause it before starting another.' : 'فيه جلسة تركيز شغالة بالفعل. خلّصها أو أوقفها مؤقتًا قبل ما تبدأ جلسة جديدة.')
+            : result && result.reason === 'paused'
+              ? (language === 'en' ? 'You have a paused session with progress. Resume or reset it first so its time is not lost.' : 'عندك جلسة متوقفة وفيها وقت متسجل. كمّلها أو صفّرها الأول عشان وقتها ما يضيعش.')
+              : result && result.reason === 'break'
+                ? (language === 'en' ? 'The timer is in a break phase. Finish or skip the break before starting study.' : 'المؤقّت في وقت راحة. خلّص الراحة أو تخطّاها قبل ما تبدأ المذاكرة.')
+                : result && result.reason === 'subject-missing'
+                  ? (language === 'en' ? 'This subject no longer exists. Refresh the plan and try again.' : 'المادة دي مش موجودة دلوقتي. حدّث الخطة وجرب تاني.')
+                  : (language === 'en' ? 'The focus timer is not available right now.' : 'مؤقّت التركيز مش متاح دلوقتي.');
+          notify(message);
+        });
+      }
+
       /* The promise button is drawn with the section, so the listener
          lives on the section itself and never gets lost. */
       var promiseHost = $('kkMindPromise');
@@ -2448,5 +2506,6 @@
     routeQuestion: routeQuestion,
     confidenceFor: confidenceFor,
     confidenceLabel: confidenceLabel,
+    studySessionGate: studySessionGate,
   };
 });
