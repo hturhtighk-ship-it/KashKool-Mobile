@@ -189,6 +189,24 @@
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
 }
+
+/* v79: what runs now and what comes after it */
+.kk-advisor-now,
+.kk-advisor-next {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.71rem;
+  font-weight: 700;
+}
+.kk-advisor-now {
+  background: color-mix(in srgb, var(--kk-signature, var(--mark)) 26%, transparent);
+  color: var(--ink);
+}
+.kk-advisor-next {
+  border: 1px dashed var(--line);
+  color: var(--ink-faint);
+}
 .kk-advisor-deferred {
   display: flex;
   flex-direction: column;

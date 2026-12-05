@@ -185,11 +185,15 @@ if (indexHtml.includes('assets/js/39-v78-focus-intelligence.js') &&
   fail('The focus intelligence, reminder scheduler or sync centre script is not linked in index.html');
 }
 
-const advisorJs = read('assets/js/42-v78-advisor.js');
-if (indexHtml.includes('assets/js/42-v78-advisor.js') &&
-    indexHtml.includes('assets/css/kashkool-advisor.css') &&
+const advisorJs = read('assets/js/43-v79-advisor.js');
+const mindJs = read('assets/js/44-v80-mind.js');
+if (indexHtml.includes('assets/js/43-v79-advisor.js') &&
+    indexHtml.includes('assets/js/44-v80-mind.js') &&
+    indexHtml.includes('assets/css/kashkool-mind.css') &&
     advisorJs.includes('KashKoolAdvisor') &&
+    mindJs.includes('KashKoolMind') &&
     advisorJs.includes('module.exports') &&
+    mindJs.includes('module.exports') &&
     coreJs.includes('addScheduleEntry')) {
   pass('The advisor mind is loaded, styled, and can write to the schedule');
 } else {
@@ -201,6 +205,41 @@ if (advisorJs.includes('weights') && advisorJs.includes('urgency') && advisorJs.
   pass('The advisor scores every task with the three documented factors');
 } else {
   fail('The advisor must score tasks with urgency, weight and fit');
+}
+
+if (advisorJs.includes('busyUntilToday') && advisorJs.includes('suggestNextSlot') &&
+    advisorJs.includes('planWeek') && advisorJs.includes('pickNext')) {
+  pass('The advisor knows the time already spent, the week, and the next free window');
+} else {
+  fail('The advisor must read the recorded focus time, plan the week and offer the next slot');
+}
+
+if (advisorJs.includes('no-tasks') && advisorJs.includes('risk-miss') && advisorJs.includes('exam-after')) {
+  pass('The advisor tells apart an empty app from a full one, and warns about work without a room');
+} else {
+  fail('The advisor must separate the empty case and report work that has no room');
+}
+
+if (mindJs.includes('paceModel') && mindJs.includes('hourProfile') && mindJs.includes('subjectLoad') &&
+    mindJs.includes('forecast') && mindJs.includes('examReadiness') && mindJs.includes('conflictFix') &&
+    mindJs.includes('promiseState') && mindJs.includes('answer')) {
+  pass('The mind reads the recorded rounds into a pace, an hour map, a load, a forecast, a readiness and a promise');
+} else {
+  fail('The mind must compute the pace, the hour map, the load, the forecast, the readiness, the clash and the promises');
+}
+
+if (indexHtml.includes('id="view-mind"') && indexHtml.includes('data-view="mind"') &&
+    mindJs.includes('kkMindHours') && mindJs.includes('kkMindReadiness') && mindJs.includes('kkMindAskInput')) {
+  pass('The mind has its own room with the hour map, the readiness and the question box');
+} else {
+  fail('The mind must own a view with the hour map, the readiness gauges and the question box');
+}
+
+if (mindJs.includes('applyPlan') && mindJs.includes('prepExam') && mindJs.includes('fixConflict') &&
+    mindJs.includes('Press again to confirm') && coreJs.includes('removeScheduleEntry')) {
+  pass('The mind can act on the plan, and every action asks for a second confirmation');
+} else {
+  fail('The mind must be able to apply the plan and every action must ask twice');
 }
 
 if (notificationJs.includes('KashKoolReminderSchedule') &&
