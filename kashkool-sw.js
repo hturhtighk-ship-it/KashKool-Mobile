@@ -1,5 +1,5 @@
 /* KashKool offline shell. Local timers continue in the desktop tray build. */
-const CACHE_NAME = 'kashkool-shell-v85';
+const CACHE_NAME = 'kashkool-shell-1.0.0';
 const SHELL_FILES = [
   './',
   './index.html',
@@ -81,13 +81,39 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
-  event.respondWith(fetch(request).then(response => {
-    if (response && response.ok) {
-      const copy = response.clone();
-      caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+
+  event.respondWith((async () => {
+    try {
+      const response = await fetch(request);
+      if (response && response.ok) {
+        // Keep the response even when storage is full or the cache write fails.
+        try {
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put(request, response.clone());
+        } catch (cacheError) {}
+      }
+      return response;
+    } catch (networkError) {
+      const cached = await caches.match(request);
+      if (cached) return cached;
+
+      // Only document navigations may fall back to the application shell.
+      // Returning index.html for a missing JS/CSS file causes confusing MIME
+      // errors and can leave a half-loaded screen, so other misses are explicit.
+      if (request.mode === 'navigate' || request.destination === 'document') {
+        const shell = await caches.match('./index.html');
+        if (shell) return shell;
+      }
+
+      return new Response('KashKool is offline. Connect to the internet and try again.', {
+        status: 503,
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Cache-Control': 'no-store'
+        }
+      });
     }
-    return response;
-  }).catch(() => caches.match(request).then(cached => cached || caches.match('./index.html'))));
+  })());
 });
 
 /* A real push message can wake the app even when every tab is closed. The
