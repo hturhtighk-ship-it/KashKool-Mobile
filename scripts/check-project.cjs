@@ -99,7 +99,7 @@ if (/npmCommand\\.Source ci --include=dev/.test(windowsBuilder) &&
   fail('The Windows installer must use npm ci and contain no stale preview version');
 }
 
-if (readme.startsWith('# KashKool') && releaseChecklist.includes('Manual release checks')) {
+if (readme.startsWith('# KashKool') && releaseChecklist.includes('قائمة قبول الإصدار')) {
   pass('The release has user documentation and a manual acceptance checklist');
 } else {
   fail('README.md and RELEASE_CHECKLIST.md must be present for a release');
