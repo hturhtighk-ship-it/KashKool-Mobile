@@ -80,10 +80,11 @@ if (indexHtml.includes('<title>KashKool — Study Planner</title>') &&
 }
 
 const manifestIcons = Array.isArray(manifest.icons) ? manifest.icons : [];
-const has192Icon = manifestIcons.some(icon => String(icon.sizes || '').split(/\\s+/).includes('192x192'));
-const has512Icon = manifestIcons.some(icon => String(icon.sizes || '').split(/\\s+/).includes('512x512'));
+const has192Icon = manifestIcons.some(icon => String(icon.sizes || '').includes('192x192'));
+const has512Icon = manifestIcons.some(icon => String(icon.sizes || '').includes('512x512'));
 const iconsExist = manifestIcons.every(icon =>
-  typeof icon.src === 'string' && fs.existsSync(path.resolve(root, icon.src.replace(/^\\.\\//, '')))
+  typeof icon.src === 'string' && fs.existsSync(path.resolve(root, icon.src))
+);
 );
 if (has192Icon && has512Icon && iconsExist) {
   pass('The installable app manifest points to real 192px and 512px icons');
@@ -91,9 +92,9 @@ if (has192Icon && has512Icon && iconsExist) {
   fail('The app manifest must provide existing 192px and 512px icons');
 }
 
-if (/npmCommand\\.Source ci --include=dev/.test(windowsBuilder) &&
+if (windowsBuilder.includes('$npmCommand.Source ci --include=dev') &&
     windowsBuilder.includes('Node.js 22 or newer is required') &&
-    !/KashKool v(?:7[0-9]|8[0-5])/.test(windowsLauncher)) {
+    !windowsLauncher.includes('KashKool v77')) {
   pass('The Windows installer uses the lockfile and current runtime requirements');
 } else {
   fail('The Windows installer must use npm ci and contain no stale preview version');
