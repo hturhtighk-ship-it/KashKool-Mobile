@@ -7,18 +7,29 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   checks:
-    name: Project checks and unit tests
+    name: Project, unit, assets, and web bundle
     runs-on: ubuntu-latest
     steps:
       - name: Check out the repository
         uses: actions/checkout@v4
 
-      - name: Set up Node
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24.13.1'
+          cache: npm
+
+      - name: Install exact dependencies
+        run: npm ci
 
       - name: Project checks
         run: npm run check
@@ -26,29 +37,78 @@ jobs:
       - name: Unit tests
         run: npm test
 
-      - name: Asset report
+      - name: Asset budget
         run: npm run perf
 
+      - name: Build web bundle
+        run: npm run web:build
+
+      - name: Verify web shell exists
+        run: test -s web/index.html && test -s web/kashkool-sw.js
+
   rules:
-    name: Firestore rules
+    name: Firestore security rules emulator
     runs-on: ubuntu-latest
     steps:
       - name: Check out the repository
         uses: actions/checkout@v4
 
-      - name: Set up Node
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24.13.1'
+          cache: npm
 
-      - name: Set up Java for the emulator
+      - name: Set up Java for the Firestore emulator
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Install the emulator and the rules test library
-        run: npm install --no-save @firebase/rules-unit-testing firebase-tools
+      - name: Install locked project dependencies
+        run: npm ci
 
-      - name: Rules tests
+      - name: Install pinned emulator test tools without changing the lockfile
+        run: npm install --no-save --package-lock=false --no-audit --no-fund @firebase/rules-unit-testing@6.0.0 firebase-tools@15.38.1
+
+      - name: Test Firestore security rules
         run: npm run test:rules
+
+  windows-build:
+    name: Windows x64 installer
+    runs-on: windows-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.13.1'
+          cache: npm
+
+      - name: Install exact dependencies
+        run: npm ci
+
+      - name: Project checks
+        run: npm run check
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Asset budget
+        run: npm run perf
+
+      - name: Build web bundle
+        run: npm run web:build
+
+      - name: Build Windows x64 installer
+        run: npm run dist:win
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: KashKool-1.0.0-Windows-x64
+          path: dist/KashKool Setup 1.0.0.exe
+          if-no-files-found: error
+          retention-days: 14
