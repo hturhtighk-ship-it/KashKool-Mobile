@@ -279,10 +279,7 @@
       : 'Could not complete the operation.' + (msg ? ' (' + msg + ')' : '');
   }
   function scopedSyncKey(key, uid) {
-    if (!key || typeof key !== 'string' || key.indexOf('kashkool.') !== 0) return false;
-    if (key.indexOf(SNAP_PREFIX) === 0) return false;
-    if (GLOBAL_SYNC_KEYS[key]) return true;
-    return !!uid && key.slice(-(uid.length + 1)) === '.' + uid;
+    return window.KashKoolSyncCore.isScopedKey(key, uid, SNAP_PREFIX, GLOBAL_SYNC_KEYS);
   }
   function localConflictKey(uid) {
     return 'kk.local.sync.conflicts.v1.' + String(uid || 'default');
@@ -856,11 +853,12 @@
       } catch (e) {}
       var remoteValue = rec.deleted === true ? null : String(rec.value == null ? '' : rec.value),
         remoteStamp = Number(rec.updatedAt) || 0,
-        localStamp = localVersions[rec.key] || 0;
-      if (localValue !== null && localValue !== remoteValue && remoteStamp > 0) {
-        if (localStamp > remoteStamp) {
-          /* This device already had the newer copy. Keep it and push it back
-             instead of silently dropping the local change. */
+        localStamp = localVersions[rec.key] || 0,
+        decision = window.KashKoolSyncCore.compare(localValue, localStamp, remoteValue, remoteStamp);
+      if (localValue !== remoteValue && remoteStamp > 0) {
+        if (decision.localWins) {
+          /* A persisted local version can represent either content or a
+             deletion. Preserve both kinds of newer work across a reload. */
           rememberSyncConflict(
             uid,
             rec.key,
@@ -871,10 +869,17 @@
             localStamp,
             remoteStamp,
           );
-          localWins.push({ key: rec.key, value: localValue });
+          localWins.push(window.KashKoolSyncCore.makeLocalWrite(
+            rec.key, localValue, remoteStamp, localStamp
+          ));
           return;
         }
-        rememberSyncConflict(uid, rec.key, 'remote', localValue, false, remoteValue, localStamp, remoteStamp);
+        if (localValue !== null || localStamp > 0) {
+          rememberSyncConflict(
+            uid, rec.key, 'remote', localValue, localValue === null,
+            remoteValue, localStamp, remoteStamp
+          );
+        }
       }
       if (applyRemoteRecord(rec, uid)) changed = true;
     });
@@ -882,9 +887,8 @@
     if (localWins.length) {
       await Promise.all(
         localWins.map(function (item) {
-          var stamp = Date.now();
-          localVersions[item.key] = stamp;
-          return writeCloudRecord(col, { key: item.key, value: item.value, deleted: false, updatedAt: stamp });
+          localVersions[item.key] = item.updatedAt;
+          return writeCloudRecord(col, item);
         }),
       );
     }
@@ -1257,29 +1261,33 @@
       } catch (e) {}
       var remoteValue = rec.deleted === true ? null : String(rec.value == null ? '' : rec.value),
         remoteStamp = Number(rec.updatedAt) || 0,
-        localStamp = localVersions[rec.key] || 0;
-      if (localValue !== null && localValue !== remoteValue && remoteStamp > 0 && localStamp > remoteStamp) {
-        rememberSyncConflict(
-          uid,
-          rec.key,
-          'local',
-          remoteValue,
-          remoteValue === null,
-          localValue,
-          localStamp,
-          remoteStamp,
-        );
-        localWins.push({ key: rec.key, value: localValue });
-        return;
+        localStamp = localVersions[rec.key] || 0,
+        decision = window.KashKoolSyncCore.compare(localValue, localStamp, remoteValue, remoteStamp);
+      if (localValue !== remoteValue && remoteStamp > 0) {
+        if (decision.localWins) {
+          rememberSyncConflict(
+            uid, rec.key, 'local', remoteValue, remoteValue === null,
+            localValue, localStamp, remoteStamp
+          );
+          localWins.push(window.KashKoolSyncCore.makeLocalWrite(
+            rec.key, localValue, remoteStamp, localStamp
+          ));
+          return;
+        }
+        if (localValue !== null || localStamp > 0) {
+          rememberSyncConflict(
+            uid, rec.key, 'remote', localValue, localValue === null,
+            remoteValue, localStamp, remoteStamp
+          );
+        }
       }
       if (applyRemoteRecord(rec, uid)) changed = true;
     });
     if (localWins.length) {
       await Promise.all(
         localWins.map(function (item) {
-          var stamp = Date.now();
-          localVersions[item.key] = stamp;
-          return writeCloudRecord(col, { key: item.key, value: item.value, deleted: false, updatedAt: stamp });
+          localVersions[item.key] = item.updatedAt;
+          return writeCloudRecord(col, item);
         }),
       );
     }

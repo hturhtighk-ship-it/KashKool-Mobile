@@ -1,15 +1,15 @@
 {
   "name": "kashkool-desktop",
-  "version": "85.0.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "KashKool study planner with Windows tray background support, signature themes with their own motion, identity colour, signature places and page transition, a painted hand-drawn surface, a guided first-run tour, resilient cloud sync, focus intelligence, a sync centre, owner scoped Firestore rules, and a mind that knows your day: it learns your pace and your sharpest hours from the recorded focus rounds, prices every task in attention, forecasts when each task is really finished, measures exam readiness, answers your questions and can act on the plan.",
+  "description": "KashKool is a bilingual study planner with homework and exam tracking, focus sessions, study systems, progress insights, themes, reminders, and optional account-based cloud sync.",
   "main": "desktop/main.cjs",
   "scripts": {
     "start": "electron .",
     "dev": "electron .",
     "check": "node scripts/check-project.cjs",
     "test": "node --test \"tests/unit/*.test.cjs\"",
-    "test:rules": "firebase emulators:exec --only firestore --project demo-kashkool \"node --test tests/firestore-rules.test.cjs\"",
+    "test:rules": "firebase emulators:exec --only firestore --project kashkool-rules-test \"node --test tests/firestore-rules.test.cjs\"",
     "perf": "node scripts/measure-assets.cjs",
     "perf:update": "node scripts/measure-assets.cjs --update",
     "rules:sync": "node scripts/sync-rules-in-app.cjs",
@@ -60,5 +60,8 @@
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false
     }
+  },
+  "engines": {
+    "node": ">=22.0.0"
   }
 }
