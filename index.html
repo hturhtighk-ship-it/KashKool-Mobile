@@ -55,6 +55,7 @@
 <link rel="stylesheet" href="./assets/css/kashkool-mind-v84.css">
 <link rel="stylesheet" href="./assets/css/kashkool-mind-v85.css">
 <link rel="stylesheet" href="./assets/css/kashkool-brain.css">
+<link rel="stylesheet" href="./assets/css/kashkool-v81-hardening.css">
 
 
 
@@ -981,6 +982,12 @@
     <div id="cloudSignedInPanel" hidden>
       <div class="cloudSignedInLine"><span id="cloudSignedInLabel">متصل باسم</span><strong id="cloudSignedInName"></strong></div>
       <div class="cloudAuthButtons"><button type="button" class="primary" id="cloudSyncNowBtn">مزامنة الآن</button><button type="button" class="ghost" id="cloudLogoutBtn">تسجيل الخروج</button></div>
+      <section class="cloudDeleteSection" aria-labelledby="cloudDeleteAccountBtn">
+        <label for="cloudDeletePassword" id="cloudDeletePasswordLabel">أكّد كلمة المرور لحذف الحساب</label>
+        <input id="cloudDeletePassword" type="password" maxlength="128" autocomplete="current-password" dir="ltr">
+        <button type="button" class="ghost" id="cloudDeleteAccountBtn">حذف الحساب وبياناته السحابية</button>
+        <p class="cloudSmallNotice" id="cloudDeleteNotice">سيُحذف الحساب وبياناته على هذا الجهاز، لكن النسخ المحلية على أجهزة أخرى غير متصلة لا يمكن حذفها عن بُعد.</p>
+      </section>
     </div>
     <details class="cloudConfigDetails" id="cloudConfigDetails" hidden>
       <summary id="cloudConfigSummary">إعداد المزامنة السحابية (أول مرة فقط)</summary>
@@ -1510,6 +1517,7 @@ service cloud.firestore {
 
 <script src="./assets/js/17-v37-complete.js"></script>
 <script src="./assets/js/17-v38-sync-core.js"></script>
+<script src="./assets/js/45-v81-sync-outbox.js"></script>
 
 
 <script src="./assets/js/18-cloud-accounts-v1.js"></script>
