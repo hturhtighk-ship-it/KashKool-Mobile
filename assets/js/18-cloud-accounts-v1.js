@@ -1363,8 +1363,14 @@
     try {
       var credential = firebase.auth.EmailAuthProvider.credential(user.email, password);
       await user.reauthenticateWithCredential(credential);
+
+      // Never delete remote records while another upload is in flight. A flush
+      // can temporarily empty pendingWrites before Firestore has acknowledged it.
+      if (syncing || !syncReady) {
+        throw new Error('Sync is busy or not ready. Wait for sync to finish, then retry account deletion.');
+      }
       await flushPendingWrites();
-      if (pendingWrites.size) {
+      if (pendingWrites.size || readPendingOutbox(uid).length) {
         throw new Error('Some changes are still waiting to sync. Reconnect and sync before deleting the account.');
       }
 
