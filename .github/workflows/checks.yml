@@ -123,3 +123,31 @@ jobs:
           path: dist/KashKool Setup 1.0.0.exe
           if-no-files-found: error
           retention-days: 14
+
+  ui-smoke:
+    name: Chromium UI smoke tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.13.1'
+          cache: npm
+
+      - name: Install locked project dependencies
+        run: npm ci
+
+      - name: Install pinned Playwright runner
+        run: npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.65.2
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Build the web bundle
+        run: npm run web:build
+
+      - name: Run browser UI smoke tests
+        run: npm run test:ui
