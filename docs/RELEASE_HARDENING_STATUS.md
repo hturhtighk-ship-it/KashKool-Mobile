@@ -15,3 +15,18 @@ This document tracks work on the hardening/1.0-account-privacy-notifications-ui 
 ## Release gate
 
 A passing CI run does not complete manual device verification or provide legal approval. Keep the 1.0 release blocked until the privacy notice is approved and the P0 operational checks in RELEASE_CHECKLIST.md are complete.
+
+## Latest automated verification — 6 December 2026
+
+The hardening branch is covered by draft pull request #12. CI run 47664443880 completed successfully:
+
+- Project checks, unit tests, asset budget, and web bundle: passed.
+- Firestore security rules emulator: passed.
+- Chromium UI smoke tests: passed.
+- Windows x64 installer build: passed.
+- Dependency audit report: passed with 0 critical, 0 high, and 11 moderate advisories.
+- The dedicated patched-dependency Windows build also completed and produced the audited installer artifact.
+
+The lockfile now resolves `cross-spawn@7.1.2` and `tar@8.1.3`. The remaining moderate npm findings are in the Electron build-tool dependency tree; a forced npm fix was avoided because npm proposed a breaking downgrade of electron-builder.
+
+CI success does not close the manual release gates below. The privacy policy still requires real maintainer/operator details and review, and account deletion, cross-device sync, background reminders, and long-session performance still need hands-on testing with disposable Firebase accounts and physical Windows/Android devices.
