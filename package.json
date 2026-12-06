@@ -16,7 +16,8 @@
     "web:build": "node scripts/collect-web-assets.cjs",
     "deploy": "npm run web:build && npx --yes wrangler@4.171.0 deploy",
     "dist": "electron-builder --win nsis --publish never",
-    "dist:win": "electron-builder --win nsis --publish never"
+    "dist:win": "electron-builder --win nsis --publish never",
+    "test:ui": "node tests/ui-smoke.cjs"
   },
   "devDependencies": {
     "electron": "45.2.3",
