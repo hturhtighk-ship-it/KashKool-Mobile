@@ -151,3 +151,54 @@ jobs:
 
       - name: Run browser UI smoke tests
         run: npm run test:ui
+
+  dependency-audit:
+    name: npm dependency audit report
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.13.1'
+          cache: npm
+
+      - name: Install locked project dependencies
+        run: npm ci
+
+      - name: Create dependency audit report
+        shell: bash
+        run: |
+          npm audit --json > npm-audit-report.json || true
+          node <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync('npm-audit-report.json', 'utf8'));
+          const summary = report.metadata && report.metadata.vulnerabilities
+            ? report.metadata.vulnerabilities
+            : {};
+          console.log('Dependency audit summary:', JSON.stringify(summary));
+          const vulnerabilities = report.vulnerabilities || {};
+          for (const [name, item] of Object.entries(vulnerabilities)) {
+            const via = (item.via || []).map(entry =>
+              typeof entry === 'string' ? entry : entry.title || entry.name || entry.url || 'Advisory'
+            );
+            console.log([
+              item.severity || 'unknown',
+              name,
+              'direct=' + Boolean(item.isDirect),
+              'range=' + (item.range || 'unknown'),
+              'fix=' + JSON.stringify(item.fixAvailable ?? false),
+              'via=' + via.join('; ')
+            ].join(' | '));
+          }
+          NODE
+
+      - name: Upload dependency audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: KashKool-dependency-audit
+          path: npm-audit-report.json
+          if-no-files-found: error
+          retention-days: 14
