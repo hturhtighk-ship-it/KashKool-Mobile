@@ -98,6 +98,10 @@ async function main() {
     page.on('framenavigated', frame => {
       if (frame === page.mainFrame()) documentNavigations += 1;
     });
+    const appearanceBeforeStore = await page.evaluate(() => ({
+      storeTheme: document.documentElement.getAttribute('data-store-theme'),
+      mode: document.documentElement.getAttribute('data-theme'),
+    }));
     await page.locator('#moreNavBtn').click();
     await page.locator('#moreNavMenu [data-view="store"]').click();
     await page.locator('#view-store').waitFor({ state: 'visible', timeout: 10000 });
@@ -110,6 +114,95 @@ async function main() {
     assert.equal(storeNavigation.transitionRunning, false,
       'Store should not start the full-screen curtain that resembles a page reload');
     assert.equal(documentNavigations, 0, 'Opening Store must not navigate or reload the document');
+
+    // Opening the Store must not repaint the whole application either. A
+    // change of the appearance mode while the Store opens restyles every
+    // surface and reads like a browser refresh.
+    const appearanceAfterStore = await page.evaluate(() => ({
+      storeTheme: document.documentElement.getAttribute('data-store-theme'),
+      mode: document.documentElement.getAttribute('data-theme'),
+    }));
+    assert.equal(appearanceAfterStore.storeTheme, appearanceBeforeStore.storeTheme,
+      'Opening Store must not change the Store theme');
+    assert.equal(appearanceAfterStore.mode, appearanceBeforeStore.mode,
+      'Opening Store must not repaint the whole application');
+
+    // The Store is a page inside the application: it shows the app name, it
+    // shows its gallery, and it does not repaint the whole application when
+    // it opens. A repaint of everything reads like a browser refresh.
+    const storeSurface = await page.evaluate(() => ({
+      brand: document.querySelector('.brand') ? document.querySelector('.brand').firstChild.nodeValue : '',
+      storeTheme: document.documentElement.getAttribute('data-store-theme'),
+      mode: document.documentElement.getAttribute('data-theme'),
+      cards: document.querySelectorAll('#storeGrid .storeCard').length,
+    }));
+    assert.equal(storeSurface.brand, 'الكشكول',
+      'The header must show the app name, not a generic field label');
+    assert.equal(storeSurface.storeTheme, 'classic');
+    assert.ok(storeSurface.cards >= 10, 'The Store must show its theme gallery');
+
+    // The wallet counts the minutes that were earned, and a purchase spends them.
+    await page.evaluate(() => {
+      localStorage.setItem(
+        'kashkool.study.stats.v1.default',
+        JSON.stringify([{ at: Date.now(), minutes: 180, subjectId: '' }]),
+      );
+      window.KashKoolCore.goTo('store');
+    });
+    await page.waitForTimeout(300);
+    const wallet = await page.evaluate(() => ({
+      balance: document.getElementById('storeBalance').textContent,
+      buyDisabled: document.querySelector('#storeGrid [data-store-buy="school"]').disabled,
+    }));
+    assert.equal(wallet.balance, '3 س', 'Three hours of study must be three spendable hours');
+    assert.equal(wallet.buyDisabled, false, 'A theme the learner can afford must stay buyable');
+
+    await page.locator('#storeGrid [data-store-buy="school"]').click();
+    await page.waitForTimeout(400);
+    const purchase = await page.evaluate(() => ({
+      balance: document.getElementById('storeBalance').textContent,
+      state: JSON.parse(localStorage.getItem('kashkool.store.v1.default') || 'null'),
+      storeTheme: document.documentElement.getAttribute('data-store-theme'),
+      mode: document.documentElement.getAttribute('data-theme'),
+    }));
+    assert.equal(purchase.balance, '1 س', 'A two hour theme must spend two hours of the wallet');
+    assert.deepEqual(purchase.state.owned, ['classic', 'school']);
+    assert.equal(purchase.state.active, 'school');
+    assert.equal(purchase.state.spentMinutes, 120);
+    assert.equal(purchase.storeTheme, 'school');
+    assert.equal(purchase.mode, 'light', 'A Store theme keeps its own light or dark identity');
+
+    // While a Store theme is active the light and dark control cannot change
+    // it. It must say so instead of storing a mode the screen does not follow.
+    await page.evaluate(() => document.getElementById('themeBtn').click());
+    await page.waitForTimeout(200);
+    const toggle = await page.evaluate(() => ({
+      mode: document.documentElement.getAttribute('data-theme'),
+      stored: localStorage.getItem('kashkool.theme'),
+      settings: (JSON.parse(localStorage.getItem('kashkool.settings.v1.default') || '{}') || {}).theme,
+    }));
+    assert.equal(toggle.mode, 'light', 'A Store theme keeps its own colours');
+    assert.equal(toggle.stored, null, 'The toggle must not store a mode the screen does not follow');
+    assert.notEqual(toggle.settings, 'dark', 'The stored appearance must not contradict the screen');
+
+    // Clearing the account has to clear the Store with it. The old record used
+    // to stay in memory and was written back to disk on the next render.
+    await page.evaluate(() => window.KashKoolCore.goTo('settings'));
+    await page.locator('#view-settings').waitFor({ state: 'visible', timeout: 10000 });
+    page.once('dialog', dialog => dialog.accept());
+    await page.locator('#resetDataBtn').click();
+    await page.waitForTimeout(500);
+    const afterReset = await page.evaluate(() => ({
+      state: JSON.parse(localStorage.getItem('kashkool.store.v1.default') || 'null'),
+      storeTheme: document.documentElement.getAttribute('data-store-theme'),
+      earned: localStorage.getItem('kashkool.store.earned.v1.default'),
+    }));
+    assert.deepEqual(afterReset.state.owned, ['classic'],
+      'Clearing the account must clear the purchased themes');
+    assert.equal(afterReset.state.active, 'classic');
+    assert.equal(afterReset.state.spentMinutes, 0);
+    assert.equal(afterReset.storeTheme, 'classic');
+    assert.equal(afterReset.earned, null, 'Clearing the account must clear the earned minutes');
 
     // The replay control lives in Settings, so return there after the Store
     // navigation assertion instead of trying to click a hidden settings node.

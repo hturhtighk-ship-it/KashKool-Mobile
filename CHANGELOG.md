@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased — the Store
+
+### Fixed
+
+- Opening the Store no longer repaints the whole application. The Store theme was applied again on every render, which restyled every surface and read like a browser refresh.
+- The Store wallet counts every minute the learner earned. The study log keeps only the latest sessions, so minutes that were already spent on a theme used to fall out of the balance and leave a wallet that could never refill.
+- Clearing the account clears the Store with it. The old record stayed in memory and was written back to disk on the next render, together with a phantom charge.
+- Deleting a local account removes every record of that account, including the Store and the earned minutes.
+- A restored or stored Store record is checked against the themes the Store knows and against the themes the account owns. A backup can no longer apply a paid theme that was never bought, nor drop a purchase while keeping the minutes it cost.
+- A hidden theme cannot be bought, even through a stale card or a crafted button.
+- A theme the learner cannot afford yet explains the missing study time instead of turning into a grey button.
+- The light and dark control says that a Store theme keeps its own colours, instead of storing a preference the screen does not follow and that could never be undone.
+- The header shows the application name. The brand name and the "Title" field label shared one key, and the field label won.
+- The local account list is filled and shown when the account dialog opens, so switching and deleting an account is reachable.
+- The classic theme follows the system in automatic mode, like the artwork it paints. A forced dark palette left a light page with the text colour of the dark palette, and the Store heading disappeared into it.
+
+### Changed
+
+- The offline shell invalidates itself. The cache identity carries a stamp of the shell content, so every build that changes the shell installs a new worker and precaches the current files instead of serving the build of the first run for ever.
+- A new build announces itself with a small notice. The page is never reloaded by the notice; the reload happens only when the learner asks for it, and only when the page is quiet enough.
+
 ## 1.0.0 — release preparation
 
 This entry describes the first stable release candidate line. It does not mean the public GitHub Release has been published.

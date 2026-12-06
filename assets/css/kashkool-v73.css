@@ -69,22 +69,30 @@
   --margin: #d4634f !important;
   --ok: #77be95 !important;
 }
-:root[data-store-theme='classic']:not([data-theme='light']):not([data-theme='dark']) {
-  --kk-signature: #d3a544;
-  --paper: #141821 !important;
-  --sheet: #1b2029 !important;
-  --grid: #2a303c !important;
-  --ink: #ede7d8 !important;
-  --ink-soft: #c3bcaa !important;
-  --ink-faint: #958d7c !important;
-  --line: #3a4049 !important;
-  --line-soft: #262b33 !important;
-  --hover: #222731 !important;
-  --field: #171b24 !important;
-  --mark: #d3a544 !important;
-  --mark-bg: #3a3220 !important;
-  --margin: #d4634f !important;
-  --ok: #77be95 !important;
+/* The classic theme follows the system when the application is in automatic
+   mode, exactly like the artwork it paints: the notebook page is light on a
+   light system and inked on a dark one. This rule used to force the dark
+   palette in every automatic mode, so on a light system the page was painted
+   in light paper while the text kept the colour of the dark palette and
+   disappeared into the page. */
+@media (prefers-color-scheme: dark) {
+  :root[data-store-theme='classic']:not([data-theme='light']):not([data-theme='dark']) {
+    --kk-signature: #d3a544;
+    --paper: #141821 !important;
+    --sheet: #1b2029 !important;
+    --grid: #2a303c !important;
+    --ink: #ede7d8 !important;
+    --ink-soft: #c3bcaa !important;
+    --ink-faint: #958d7c !important;
+    --line: #3a4049 !important;
+    --line-soft: #262b33 !important;
+    --hover: #222731 !important;
+    --field: #171b24 !important;
+    --mark: #d3a544 !important;
+    --mark-bg: #3a3220 !important;
+    --margin: #d4634f !important;
+    --ok: #77be95 !important;
+  }
 }
 
 /* ------------------------------------------------------------------
@@ -108,8 +116,7 @@
   --ok: #467a58 !important;
   --vignette: radial-gradient(ellipse at 50% -10%, rgba(255, 252, 240, 0.72), transparent 55%) !important;
 }
-:root[data-store-theme='school'][data-theme='dark'],
-:root[data-store-theme='school']:not([data-theme='light']):not([data-theme='dark']) {
+:root[data-store-theme='school'][data-theme='dark'] {
   --kk-signature: #d0705a;
   --paper: #161a1f !important;
   --sheet: #1e232a !important;
@@ -125,6 +132,27 @@
   --mark-bg: #3a211c !important;
   --margin: #6fa6dc !important;
   --ok: #7fbe93 !important;
+}
+/* The same rule for the automatic mode: the school theme follows the system,
+   so its colours have to follow it as well. */
+@media (prefers-color-scheme: dark) {
+  :root[data-store-theme='school']:not([data-theme='light']):not([data-theme='dark']) {
+    --kk-signature: #d0705a;
+    --paper: #161a1f !important;
+    --sheet: #1e232a !important;
+    --grid: #2c333c !important;
+    --ink: #e7e2d3 !important;
+    --ink-soft: #bbb5a6 !important;
+    --ink-faint: #8c8879 !important;
+    --line: #3a424c !important;
+    --line-soft: #262c33 !important;
+    --hover: #232930 !important;
+    --field: #191e25 !important;
+    --mark: #d0705a !important;
+    --mark-bg: #3a211c !important;
+    --margin: #6fa6dc !important;
+    --ok: #7fbe93 !important;
+  }
 }
 
 /* ------------------------------------------------------------------

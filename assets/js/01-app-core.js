@@ -115,7 +115,10 @@
       note: 'ملاحظة',
       newEntry: 'درس أو ميعاد جديد',
       edit: 'تعديل',
-      title: 'العنوان',
+      /* The brand name and the "Title" field label are different words.
+         They used to share one key, and the second one silently won, so the
+         header showed "العنوان" instead of "الكشكول". */
+      fieldTitle: 'العنوان',
       days: 'الأيام',
       dayHint: 'تقدر تختار أكتر من يوم مرة واحدة',
       noTime: 'بدون وقت محدد (طول اليوم)',
@@ -404,7 +407,10 @@
       note: 'Note',
       newEntry: 'New lesson or event',
       edit: 'Edit',
-      title: 'Title',
+      /* The brand name and the "Title" field label are different words.
+         They used to share one key, and the second one silently won, so the
+         header showed "Title" instead of "Kashkool". */
+      fieldTitle: 'Title',
       days: 'Days',
       dayHint: 'You can choose more than one day',
       noTime: 'No specific time (all day)',
@@ -945,7 +951,7 @@
     setText('#x_save', 'save');
     setText('#x_del', 'remove');
     setText('#entryTitle', editing.entry ? 'edit' : 'newEntry');
-    setText('label[for="e_title"]', 'title');
+    setText('label[for="e_title"]', 'fieldTitle');
     setText('label[for="e_subject"]', 'subject');
     setFirstText('#e_dayLbl', 'days');
     setText('#e_dayHint', 'dayHint');
@@ -968,14 +974,14 @@
     setText('#h_save', 'save');
     setText('#h_del', 'remove');
     setText('#linkTitle', editing.link ? 'editLink' : 'newLink');
-    setText('label[for="l_title"]', 'title');
+    setText('label[for="l_title"]', 'fieldTitle');
     setText('label[for="l_url"]', 'url');
     setText('label[for="l_subject"]', 'subject');
     setText('label[for="l_note"]', 'note');
     setText('#l_save', 'save');
     setText('#l_del', 'remove');
     setText('#noteTitle', editing.note ? 'editNote' : 'newNote');
-    setText('label[for="n_title"]', 'title');
+    setText('label[for="n_title"]', 'fieldTitle');
     setText('label[for="n_subject"]', 'subject');
     setText('label[for="n_body"]', 'noteBody');
     setText('#n_save', 'save');
@@ -1404,7 +1410,11 @@
     }
     if (obj.store && typeof obj.store === 'object') {
       try {
-        storeState = Object.assign(storeState, obj.store);
+        /* A restored record is a claim, not a receipt. It is checked against
+           the themes the Store knows and against the themes the account owns,
+           so a backup cannot apply a paid theme that was never bought, and
+           cannot drop a purchase while keeping the minutes it cost. */
+        storeState = sanitizeStoreState(obj.store, grantedStoreThemeIds());
         saveStoreState();
         applyStoreTheme();
       } catch (e) {}
@@ -1528,7 +1538,14 @@
       localStorage.removeItem(scopedKey(LS_POMO_SUBJECT));
       localStorage.removeItem(scopedKey(LS_PROGRESS_GOAL));
       localStorage.removeItem(scopedKey(STORE_KEY));
+      localStorage.removeItem(scopedKey(LS_EARNED));
     } catch (e) {}
+    /* The Store record goes with the rest of the account, and the in-memory
+       state has to follow it. Otherwise the next render writes the old
+       purchases and the old minutes back to disk. */
+    storeState = { owned: ['classic'], active: 'classic', spentMinutes: 0 };
+    saveStoreState();
+    applyStoreTheme();
     if (typeof pomo !== 'undefined' && pomo) pomo.subjectId = '';
     studySystems = cloneStudyDefaults();
     activeStudySystemId = studySystems[0] ? studySystems[0].id : '';
@@ -1554,6 +1571,7 @@
     setText('#appearanceSettingsDesc', 'appearanceDesc');
     setText('#themeSettingLabel', 'themeLabel');
     setText('#themeSettingDesc', 'themeDesc');
+    syncThemeControlAvailability();
     setText('#fontSizeSettingLabel', 'fontSizeLabel');
     setText('#fontSizeSettingDesc', 'fontSizeDesc');
     setText('#compactSettingLabel', 'compactLabel');
@@ -2684,31 +2702,42 @@
     if ($('accountName')) $('accountName').textContent = displayAccountName(activeAccount());
   }
   function renderAccounts() {
-    $('accountList').innerHTML = accounts
-      .map(function (a) {
-        return (
-          '<div class="accountRow ' +
-          (a.id === activeAccountId ? 'active' : '') +
-          '"><b>' +
-          esc(displayAccountName(a)) +
-          '</b><button class="ghost" type="button" data-switch-account="' +
-          esc(a.id) +
-          '">' +
-          (a.id === activeAccountId
-            ? lang === 'en'
-              ? 'Active'
-              : 'الحالي'
-            : lang === 'en'
-              ? 'Open'
-              : 'فتح') +
-          '</button>' +
-          (accounts.length > 1
-            ? '<button class="danger" type="button" data-delete-account="' + esc(a.id) + '">×</button>'
-            : '') +
+    var list = $('accountList');
+    if (!list) return;
+    list.innerHTML =
+      (accounts.length
+        ? '<div class="cloudSmallNotice">' +
+          esc(L('الحسابات على هذا الجهاز', 'Accounts on this device')) +
           '</div>'
-        );
-      })
-      .join('');
+        : '') +
+      accounts
+        .map(function (a) {
+          return (
+            '<div class="accountRow ' +
+            (a.id === activeAccountId ? 'active' : '') +
+            '"><b>' +
+            esc(displayAccountName(a)) +
+            '</b><button class="ghost" type="button" data-switch-account="' +
+            esc(a.id) +
+            '">' +
+            (a.id === activeAccountId
+              ? lang === 'en'
+                ? 'Active'
+                : 'الحالي'
+              : lang === 'en'
+                ? 'Open'
+                : 'فتح') +
+            '</button>' +
+            (accounts.length > 1
+              ? '<button class="danger" type="button" data-delete-account="' + esc(a.id) + '">×</button>'
+              : '') +
+            '</div>'
+          );
+        })
+        .join('');
+    /* The list was hidden in the page and nothing ever showed it, so the
+       switch and delete controls of a local account could not be reached. */
+    list.hidden = accounts.length === 0;
   }
   function switchAccount(id) {
     if (id === activeAccountId) return;
@@ -2735,6 +2764,14 @@
       localStorage.removeItem(LS_POMO_STATE + '.' + id);
       localStorage.removeItem(LS_POMO_SUBJECT + '.' + id);
       localStorage.removeItem(LS_PROGRESS_GOAL + '.' + id);
+      /* Every record of this account has to go, not only the ones listed
+         here. The Store, the earned minutes, the onboarding flag and the
+         secret unlocks are scoped the same way, and the cloud delete path
+         already removes all of them. */
+      var suffix = '.' + id;
+      Object.keys(localStorage).forEach(function (key) {
+        if (key.length > suffix.length && key.slice(-suffix.length) === suffix) localStorage.removeItem(key);
+      });
     } catch (e) {}
     accounts = accounts.filter(function (a) {
       return a.id !== id;
@@ -3169,6 +3206,9 @@
 
   /* ---------------- study-time theme store ---------------- */
   var STORE_KEY = 'kashkool.store.v1';
+  /* The minutes the learner has earned in total. The study log itself keeps
+     only the latest sessions, so this counter is what the wallet is built on. */
+  var LS_EARNED = 'kashkool.store.earned.v1';
   var STORE_THEMES = [
     {
       id: 'classic',
@@ -3482,28 +3522,65 @@
     } catch (e) { return false; }
   }
   var storeFilter = 'all';
-  function loadStoreState() {
-    try {
-      var x = JSON.parse(localStorage.getItem(scopedKey(STORE_KEY)) || 'null');
-      if (x && typeof x === 'object') {
-        storeState.owned = Array.isArray(x.owned) && x.owned.length ? x.owned : ['classic'];
-        storeState.active = String(x.active || 'classic');
-        storeState.spentMinutes = Math.max(0, +x.spentMinutes || 0);
-      }
-    } catch (e) {}
-    if (storeState.owned.indexOf('classic') < 0) storeState.owned.unshift('classic');
-    if (window.KK_FIRE_UNLOCKED && storeState.owned.indexOf('fire') < 0) storeState.owned.push('fire');
-    if (window.KK_ANIME_UNLOCKED && storeState.owned.indexOf('anime') < 0) storeState.owned.push('anime');
-    if (mangaUnlockedForCurrentAccount() && storeState.owned.indexOf('manga') < 0) {
-      storeState.owned.push('manga');
-      saveStoreState();
+  /* The secret themes stay hidden until their own unlock arrives, and the
+     Store never sells them. Every check goes through this one place so the
+     grid, the purchase handler and the saved record cannot disagree. */
+  function storeThemeUnlocked(id) {
+    var key = String(id || '');
+    if (key === 'fire') return window.KK_FIRE_UNLOCKED === true;
+    if (key === 'anime') return window.KK_ANIME_UNLOCKED === true;
+    if (key === 'manga') return mangaUnlockedForCurrentAccount();
+    return true;
+  }
+  function knownStoreThemeId(id) {
+    var key = String(id || '');
+    if (key === 'classic') return key;
+    return STORE_THEMES.some(function (t) {
+      return t.id === key;
+    })
+      ? key
+      : '';
+  }
+  /* A stored record can come from a backup, from another device or from a
+     hand-edited file. Only the ids the Store knows are kept, and a theme can
+     only be active when the account owns it or the unlock already granted it.
+     A theme that was paid for and then lost from the list keeps its minutes
+     spent, so the record is repaired instead of being trusted. */
+  function sanitizeStoreState(raw, granted) {
+    var next = { owned: [], active: 'classic', spentMinutes: 0 };
+    var extra = granted || [];
+    if (raw && typeof raw === 'object') {
+      var owned = Array.isArray(raw.owned) ? raw.owned : [];
+      owned.forEach(function (id) {
+        var known = knownStoreThemeId(id);
+        if (known && next.owned.indexOf(known) < 0) next.owned.push(known);
+      });
+      next.spentMinutes = Math.max(0, Math.round(+raw.spentMinutes || 0));
     }
-    if (
-      !STORE_THEMES.some(function (t) {
-        return t.id === storeState.active;
-      })
-    )
-      storeState.active = 'classic';
+    if (next.owned.indexOf('classic') < 0) next.owned.unshift('classic');
+    var active = knownStoreThemeId(raw && raw.active);
+    if (active && (next.owned.indexOf(active) >= 0 || extra.indexOf(active) >= 0)) next.active = active;
+    else next.active = 'classic';
+    return next;
+  }
+  function grantedStoreThemeIds() {
+    var granted = [];
+    if (window.KK_FIRE_UNLOCKED) granted.push('fire');
+    if (window.KK_ANIME_UNLOCKED) granted.push('anime');
+    if (mangaUnlockedForCurrentAccount()) granted.push('manga');
+    return granted;
+  }
+  function loadStoreState() {
+    var raw = null;
+    try {
+      raw = JSON.parse(localStorage.getItem(scopedKey(STORE_KEY)) || 'null');
+    } catch (e) {}
+    var granted = grantedStoreThemeIds();
+    storeState = sanitizeStoreState(raw, granted);
+    granted.forEach(function (id) {
+      if (storeState.owned.indexOf(id) < 0) storeState.owned.push(id);
+    });
+    if (mangaUnlockedForCurrentAccount() && storeState.owned.indexOf('manga') >= 0) saveStoreState();
   }
   function saveStoreState() {
     try {
@@ -3515,45 +3592,83 @@
       return sum + Math.max(0, +x.minutes || 0);
     }, 0);
   }
+  /* The study log keeps only the latest sessions, so minutes that were already
+     spent on a theme used to fall out of the balance and leave the learner
+     with a wallet that could never refill. The earned total therefore lives in
+     its own counter that only grows, and the log is the fallback for a device
+     that has never recorded one. */
+  function earnedStudyMinutes() {
+    var stored = 0;
+    try {
+      var x = JSON.parse(localStorage.getItem(scopedKey(LS_EARNED)) || 'null');
+      if (x && typeof x === 'object') stored = Math.max(0, Math.round(+x.minutes || 0));
+    } catch (e) {}
+    return Math.max(stored, totalStudyMinutes());
+  }
+  function recordEarnedStudyMinutes(minutes) {
+    var add = Math.max(0, Math.round(+minutes || 0));
+    if (!add) return;
+    try {
+      var x = JSON.parse(localStorage.getItem(scopedKey(LS_EARNED)) || 'null');
+      var stored = x && typeof x === 'object' ? Math.max(0, Math.round(+x.minutes || 0)) : 0;
+      var total = Math.max(stored, totalStudyMinutes());
+      localStorage.setItem(scopedKey(LS_EARNED), JSON.stringify({ minutes: total + add }));
+    } catch (e) {}
+  }
   function studyWalletMinutes() {
-    return Math.max(0, totalStudyMinutes() - storeState.spentMinutes);
+    return Math.max(0, earnedStudyMinutes() - storeState.spentMinutes);
   }
   function formatStudyWallet(mins) {
     var h = Math.floor(mins / 60),
       m = mins % 60;
     return h + (lang === 'en' ? 'h' : ' س') + (m ? (lang === 'en' ? ' ' + m + 'm' : ' و ' + m + ' د') : '');
   }
+  /* Every Store theme keeps its own light or dark identity. */
+  var STORE_THEME_MODES = {
+    school: 'light',
+    football: 'dark',
+    galaxy: 'dark',
+    cyber: 'dark',
+    nature: 'light',
+    academia: 'dark',
+    ocean: 'dark',
+    sunset: 'dark',
+    mono: 'light',
+    frost: 'light',
+    rose: 'light',
+    golden: 'dark',
+    metro: 'light',
+    blueprint: 'dark',
+    swiss: 'light',
+    fire: 'dark',
+    anime: 'dark',
+    manga: 'light',
+  };
+  /* Applying the Store theme repaints the whole application, so it must only
+     run when the theme really changes. Re-writing the same attributes on every
+     Store render restyled the entire page and read like a page reload. */
   function applyStoreTheme() {
     var active = storeState.active || 'classic',
       root = document.documentElement;
+    var mode =
+      active === 'classic'
+        ? appSettings.theme === 'system'
+          ? null
+          : appSettings.theme
+        : STORE_THEME_MODES[active] || 'light';
+    var sameTheme = root.getAttribute('data-store-theme') === active;
+    var sameMode = (root.getAttribute('data-theme') || null) === (mode || null);
+    var sameFlag = root.classList.contains('has-store-theme') === (active !== 'classic');
+    if (sameTheme && sameMode && sameFlag) return;
     root.setAttribute('data-store-theme', active);
     root.classList.toggle('has-store-theme', active !== 'classic');
     if (active === 'classic') {
       applyTheme(appSettings.theme === 'system' ? null : appSettings.theme);
     } else {
-      var baseModes = {
-        school: 'light',
-        football: 'dark',
-        galaxy: 'dark',
-        cyber: 'dark',
-        nature: 'light',
-        academia: 'dark',
-        ocean: 'dark',
-        sunset: 'dark',
-        mono: 'light',
-        frost: 'light',
-        rose: 'light',
-        golden: 'dark',
-        metro: 'light',
-        blueprint: 'dark',
-        swiss: 'light',
-        fire: 'dark',
-        anime: 'dark',
-        manga: 'light',
-      };
-      root.setAttribute('data-theme', baseModes[active] || 'light');
+      root.setAttribute('data-theme', mode);
       if (window.KashkoolThemeStudioRefreshMode) window.KashkoolThemeStudioRefreshMode();
     }
+    syncThemeControlAvailability();
   }
   function renderStore() {
     loadStoreState();
@@ -3574,10 +3689,7 @@
     ];
     var visible = STORE_THEMES.filter(function (t) {
       return (
-        (t.id !== 'fire' || window.KK_FIRE_UNLOCKED === true) &&
-        (t.id !== 'anime' || window.KK_ANIME_UNLOCKED === true) &&
-        (t.id !== 'manga' || mangaUnlockedForCurrentAccount()) &&
-        (storeFilter === 'all' || t.family === storeFilter)
+        storeThemeUnlocked(t.id) && (storeFilter === 'all' || t.family === storeFilter)
       );
     });
     grid.innerHTML =
@@ -3678,7 +3790,22 @@
               : '<button class="storeBuy" type="button" data-store-buy="' +
                 t.id +
                 '" ' +
-                (can ? '' : 'disabled') +
+                /* A greyed-out button explains nothing. The purchase handler
+                   knows the exact shortfall, so the button stays usable and
+                   says how much study time is still missing. */
+                (can
+                  ? ''
+                  : 'title="' +
+                    esc(
+                      en
+                        ? 'You need ' +
+                          formatStudyWallet(t.price * 60 - balance) +
+                          ' more study time.'
+                        : 'محتاج ' +
+                          formatStudyWallet(t.price * 60 - balance) +
+                          ' مذاكرة إضافية.',
+                    ) +
+                    '" ') +
                 '>' +
                 (en ? 'Buy · ' : 'شراء · ') +
                 (t.price === 0 ? (en ? 'Free' : 'مجاني') : t.price + (en ? ' h' : ' س')) +
@@ -3696,6 +3823,9 @@
       return x.id === id;
     });
     if (!t) return;
+    /* A hidden theme is never for sale. A stale card or a crafted button must
+       not be able to unlock one that the Store does not even show. */
+    if (!storeThemeUnlocked(t.id)) return;
     if (storeState.owned.indexOf(id) >= 0) {
       storeState.active = id;
       saveStoreState();
@@ -7120,6 +7250,10 @@
   }
   function logStudySession(minutes, subjectId) {
     var list = loadStudyStats();
+    /* The wallet counts the minutes the learner earned, so they are recorded
+       before the log is trimmed. The study log only keeps the latest
+       sessions; the counter keeps the whole total. */
+    recordEarnedStudyMinutes(minutes);
     subjectId = String(subjectId || '');
     if (
       subjectId &&
@@ -8544,8 +8678,12 @@
 
   function openAccountManager() {
     if (window.KashkoolCloudAccounts && typeof window.KashkoolCloudAccounts.open === 'function')
-      window.KashkoolCloudAccounts.open();
+      window.KashKoolCloudAccounts.open();
     else if ($('dlgAccounts') && !$('dlgAccounts').open) $('dlgAccounts').showModal();
+    /* The list of local accounts has to be in the dialog when it opens.
+       It used to be filled only by a language change while the dialog was
+       already open, so the switch and delete controls were unreachable. */
+    renderAccounts();
   }
   $('accountBtn').addEventListener('click', openAccountManager);
   $('manageAccountsBtn').addEventListener('click', openAccountManager);
@@ -8659,6 +8797,28 @@
     var active = document.documentElement.getAttribute('data-store-theme');
     return !active || active === 'classic';
   }
+  /* A Store theme keeps its own colours, so the light and dark controls
+     cannot change it. They have to say so, instead of quietly storing a
+     preference the screen does not follow and that can never be undone. */
+  function themeControlNote() {
+    return L(
+      'ثيمات المتجر تحتفظ بألوانها. ارجع لثيم «دفتر كشكول» عشان تغيّر المظهر.',
+      'Store themes keep their own colours. Return to the Kashkool Notebook theme to change the appearance.',
+    );
+  }
+  function syncThemeControlAvailability() {
+    var storeHolds = !isDefaultStoreTheme();
+    var btn = $('themeBtn');
+    if (btn) {
+      var note = storeHolds ? themeControlNote() : '';
+      btn.setAttribute('title', note);
+      btn.setAttribute('aria-label', note || btn.textContent);
+    }
+    var select = $('themeSetting');
+    if (select) select.disabled = storeHolds;
+    var desc = $('themeSettingDesc');
+    if (desc) desc.textContent = storeHolds ? themeControlNote() : tr('themeDesc');
+  }
   function isDarkAppearance() {
     var mode = document.documentElement.getAttribute('data-theme');
     if (mode === 'dark') return true;
@@ -8690,6 +8850,13 @@
   normalizeAppSettings();
   applyAppSettings();
   $('themeBtn').addEventListener('click', function () {
+    /* A Store theme holds the colours of the whole application. The control
+       explains that instead of storing a light or dark preference the screen
+       does not follow, which used to leave the app unable to switch back. */
+    if (!isDefaultStoreTheme()) {
+      toast(themeControlNote());
+      return;
+    }
     var dark =
       document.documentElement.getAttribute('data-theme') === 'dark' ||
       (!document.documentElement.getAttribute('data-theme') &&
@@ -9904,6 +10071,13 @@
     render();
   });
   $('themeSetting').addEventListener('change', function () {
+    /* The same rule as the header button: a Store theme keeps its own
+       colours, so the appearance mode stays with the classic theme. */
+    if (!isDefaultStoreTheme()) {
+      toast(themeControlNote());
+      syncSettingsUI();
+      return;
+    }
     appSettings.theme = this.value;
     saveAppSettings();
     applyAppSettings();
