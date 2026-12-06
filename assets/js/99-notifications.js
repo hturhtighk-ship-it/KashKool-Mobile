@@ -56,6 +56,7 @@
   function setEnabled(value) {
     try { localStorage.setItem(preferenceKey(), value ? '1' : '0'); }
     catch (e) {}
+    if (!value) clearDesktopReminders();
     syncControls();
   }
 
