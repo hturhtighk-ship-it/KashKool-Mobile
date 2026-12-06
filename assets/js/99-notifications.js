@@ -266,35 +266,6 @@
     /* Electron already owns every reminder in the full schedule above. */
   }
 
-  /* The desktop build schedules the reminder inside the Electron main
-     process, so the notification still fires when the window is in the tray
-     and the renderer is not painting. */
-  function scheduleDesktopReminder(next, nowAt, result) {
-    if (!window.kashkoolDesktop || typeof window.kashkoolDesktop.scheduleReminder !== 'function') return;
-    if (!next) return;
-    var delay = next - nowAt;
-    if (delay < 500 || delay > MAX_SLEEP_MS) return;
-
-    var payload = { title: '', body: '', tag: 'kashkool-scheduled-reminder' };
-    var upcoming = result && Array.isArray(result.upcoming) ? result.upcoming : [];
-    for (var i = 0; i < upcoming.length; i++) {
-      if (upcoming[i].at === next) {
-        payload.title = upcoming[i].title;
-        payload.body = upcoming[i].body;
-        payload.tag = upcoming[i].key;
-        break;
-      }
-    }
-    if (!payload.title) {
-      payload.title = say('تذكير الكشكول', 'KashKool reminder');
-      payload.body = say('فيه موعد قادم في جدولك.', 'You have something coming up in your schedule.');
-    }
-
-    try {
-      window.kashkoolDesktop.scheduleReminder(delay, payload);
-    } catch (e) {}
-  }
-
   function timerFinished(mode) {
     var title = mode === 'work'
       ? say('انتهت جلسة المذاكرة', 'Study session finished')
