@@ -93,6 +93,24 @@ async function main() {
       await page.locator('#view-' + view).waitFor({ state: 'visible', timeout: 10000 });
     }
 
+    // Opening the Store is an in-app view change, not a full-screen reload.
+    let documentNavigations = 0;
+    page.on('framenavigated', frame => {
+      if (frame === page.mainFrame()) documentNavigations += 1;
+    });
+    await page.locator('#moreNavBtn').click();
+    await page.locator('#moreNavMenu [data-view="store"]').click();
+    await page.locator('#view-store').waitFor({ state: 'visible', timeout: 10000 });
+    const storeNavigation = await page.evaluate(() => ({
+      transitionRunning: window.KashkoolPageTransitions.isRunning(),
+      url: window.location.href,
+      visible: !document.getElementById('view-store').hidden
+    }));
+    assert.equal(storeNavigation.visible, true, 'Store should open as an in-app view');
+    assert.equal(storeNavigation.transitionRunning, false,
+      'Store should not start the full-screen curtain that resembles a page reload');
+    assert.equal(documentNavigations, 0, 'Opening Store must not navigate or reload the document');
+
     await page.locator('#kkTourReplayBtn').click();
     await page.locator('#kkTour').waitFor({ state: 'visible', timeout: 10000 });
     await page.keyboard.press('Escape');

@@ -141,6 +141,19 @@
     if (!core || typeof core.goTo !== 'function') return;
     if (visibleViewId() === 'view-' + viewId) return;
 
+    /* The Store builds a large theme gallery and applies its selected theme
+       as it opens. A full-screen curtain over that work looks like a browser
+       refresh and adds no useful context, so let the Store use the app's own
+       lightweight view entrance instead. */
+    if (viewId === 'store') {
+      ownChange = true;
+      core.goTo(viewId);
+      window.requestAnimationFrame(function () {
+        ownChange = false;
+      });
+      return;
+    }
+
     busy = true;
     ownChange = true;
     cover(theme(), function (curtain) {
@@ -187,8 +200,11 @@
       var viewId = tab.getAttribute('data-view');
       if (!viewId) return;
       if (busy) {
-        /* A crossing is already on its way. Remember where the user
-           wanted to go and let the current crossing finish first. */
+        /* A crossing is already on its way. Hold every tab click and remember
+           the latest destination; never let a second click fall through to
+           the app's ordinary handler while the curtain is moving. */
+        e.preventDefault();
+        e.stopPropagation();
         if (viewId !== visibleViewId().replace('view-', '')) pendingView = viewId;
         return;
       }
@@ -214,7 +230,7 @@
         if (r.type !== 'attributes' || r.attributeName !== 'hidden') continue;
         var v = r.target;
         if (!v || !v.classList || !v.classList.contains('view') || v.hidden) continue;
-        if (ownChange) continue;
+        if (ownChange || v.id === 'view-store') continue;
         crossingOnly(theme());
       }
     });
