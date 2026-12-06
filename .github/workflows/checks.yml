@@ -294,7 +294,12 @@ jobs:
             echo "No compatible lockfile update was required."
           else
             git commit -m "fix(deps): apply non-breaking npm audit updates"
-            git push origin "HEAD:refs/heads/${{ github.head_ref }}"
+            target_branch="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+            if [[ -z "$target_branch" ]]; then
+              echo "Unable to determine the release branch for the lockfile update."
+              exit 1
+            fi
+            git push origin "HEAD:refs/heads/$target_branch"
           fi
 
       - name: Upload verified Windows installer
