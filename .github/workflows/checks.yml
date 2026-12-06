@@ -235,7 +235,29 @@ jobs:
         run: npm ci
 
       - name: Apply non-breaking lockfile security updates
-        run: npm audit fix --package-lock-only
+        shell: bash
+        run: |
+          # npm returns a non-zero status while other advisories remain. Keep the
+          # compatible fixes, then verify the exact package versions before proceeding.
+          npm audit fix --package-lock-only || true
+          node <<'NODE'
+          const packages = require('./package-lock.json').packages || {};
+          const expected = {
+            'node_modules/cross-spawn': '7.1.2',
+            'node_modules/tar': '7.5.24'
+          };
+          let failed = false;
+          for (const [path, version] of Object.entries(expected)) {
+            const actual = packages[path] && packages[path].version;
+            console.log(path + ': ' + (actual || 'missing'));
+            if (actual !== version) {
+              console.error('Expected ' + version + ' but found ' + actual);
+              failed = true;
+            }
+          }
+          if (failed) process.exit(1);
+          NODE
+          npm ls cross-spawn tar --all
 
       - name: Verify the refreshed lockfile with a clean install
         run: npm ci
