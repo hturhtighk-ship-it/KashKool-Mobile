@@ -240,6 +240,7 @@ jobs:
           # npm returns a non-zero status while other advisories remain. Keep the
           # compatible fixes, then verify the exact package versions before proceeding.
           npm audit fix --package-lock-only || true
+          npm ci
           node <<'NODE'
           const packages = require('./package-lock.json').packages || {};
           const expected = {
