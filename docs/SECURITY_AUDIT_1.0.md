@@ -43,3 +43,16 @@
 ## Conclusion
 
 The repository has useful baseline isolation and Firestore ownership controls, but KashKool is **not yet cleared for a public 1.0 release**. The remaining P0 policy/operator decisions and production Firebase verification are release blockers. UI and unit tests are supporting evidence, not a security certification.
+
+## Dependency audit follow-up — 6 December 2026
+
+The release branch now pins the vulnerable transitive build-tool dependencies to patched versions:
+
+- `cross-spawn@7.1.2` replaces the critical affected version.
+- `tar@8.1.3` is enforced through the root npm override so all resolved copies use the patched release.
+
+The branch's CI dependency audit reports **0 critical, 0 high, and 11 moderate advisories**. The remaining moderate findings are in the Electron packaging/build dependency tree, including electron-builder and transitive packages such as `@electron/asar`, `@electron/universal`, `glob`, and `minimatch`.
+
+npm's suggested forced remediation would select `electron-builder@25.1.0`, a breaking downgrade from the pinned 26.x toolchain. That forced downgrade was deliberately not applied. Keep the remaining moderate findings documented and revisit them when a compatible upstream release is available; do not claim a clean dependency audit.
+
+The updated Windows x64 installer was built successfully in CI with the patched lockfile. This confirms the build path, not a code-signing certificate, security certification, or production Firebase review.
