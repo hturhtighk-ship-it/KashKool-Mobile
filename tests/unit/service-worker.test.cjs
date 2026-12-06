@@ -87,6 +87,8 @@ test('install precaches the page shell before taking control', async () => {
   assert.ok(app.calls.precached.includes('./index.html'));
   assert.ok(app.calls.precached.includes('./assets/js/01-app-core.js'));
   assert.ok(app.calls.precached.includes('./assets/css/kashkool.css'));
+  assert.ok(app.calls.precached.includes('./assets/css/kashkool-v81-hardening.css'));
+  assert.ok(app.calls.precached.includes('./assets/js/45-v81-sync-outbox.js'));
   assert.equal(app.calls.skipWaiting, 1);
 });
 
