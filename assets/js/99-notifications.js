@@ -34,6 +34,7 @@
   var say = function (ar, en) { return isEnglish() ? en : ar; };
 
   var wakeTimer = null;
+  var desktopScheduledKeys = Object.create(null);
 
   function accountId() {
     try {
@@ -144,7 +145,7 @@
   }
 
   function sendOnce(key, title, body) {
-    if (!getEnabled() || hasSeen(key)) return;
+    if (!getEnabled() || hasSeen(key) || desktopScheduledKeys[key]) return;
     var result = showSystemNotification(title, body, key);
     Promise.resolve(result).then(function (shown) {
       if (shown) markSeen(key);
@@ -177,18 +178,73 @@
     }
   }
 
-  /* Fire everything that is due right now, then sleep until the next moment. */
+  function clearDesktopReminders() {
+    if (!window.kashkoolDesktop || typeof window.kashkoolDesktop.scheduleReminders !== 'function') return;
+    desktopScheduledKeys = Object.create(null);
+    try { window.kashkoolDesktop.scheduleReminders([]); } catch (e) {}
+  }
+
+  function scheduleDesktopReminders(now, result) {
+    if (!window.kashkoolDesktop || typeof window.kashkoolDesktop.scheduleReminders !== 'function') return null;
+    var nowAt = now.getTime();
+    var list = [];
+    var nextKeys = Object.create(null);
+    var due = result && Array.isArray(result.due) ? result.due : [];
+    var upcoming = result && Array.isArray(result.upcoming) ? result.upcoming : [];
+
+    due.forEach(function (item) {
+      if (!item || !item.key || hasSeen(item.key)) return;
+      var tag = String(item.key);
+      if (nextKeys[tag]) return;
+      nextKeys[tag] = true;
+      list.push({ tag: tag, title: item.title, body: item.body, at: nowAt });
+    });
+    upcoming.forEach(function (item) {
+      if (!item || !item.key || hasSeen(item.key)) return;
+      var tag = String(item.key);
+      if (nextKeys[tag]) return;
+      nextKeys[tag] = true;
+      list.push({ tag: tag, title: item.title, body: item.body, at: Number(item.at) || nowAt });
+    });
+
+    desktopScheduledKeys = nextKeys;
+    try {
+      return Promise.resolve(window.kashkoolDesktop.scheduleReminders(list)).then(function (count) {
+        return count !== false;
+      });
+    } catch (e) {
+      desktopScheduledKeys = Object.create(null);
+      return Promise.reject(e);
+    }
+  }
+
+  /* The Electron main process owns every due and upcoming reminder. */
   function checkReminders() {
-    if (!getEnabled()) return;
+    if (!getEnabled()) {
+      clearDesktopReminders();
+      return;
+    }
     var now = new Date();
     var result = currentSchedule(now);
+    var desktopSchedule = scheduleDesktopReminders(now, result);
 
     if (result && result.due && result.due.length) {
-      result.due.forEach(function (reminder) {
-        sendOnce(reminder.key, reminder.title, reminder.body);
-      });
+      function fallbackDueNotifications() {
+        desktopScheduledKeys = Object.create(null);
+        result.due.forEach(function (reminder) {
+          sendOnce(reminder.key, reminder.title, reminder.body);
+        });
+      }
+      if (desktopSchedule) {
+        desktopSchedule.then(function (scheduled) {
+          if (!scheduled) fallbackDueNotifications();
+        }).catch(fallbackDueNotifications);
+      } else {
+        result.due.forEach(function (reminder) {
+          sendOnce(reminder.key, reminder.title, reminder.body);
+        });
+      }
     }
-
     scheduleNextWake(now, result);
   }
 
@@ -206,7 +262,7 @@
       checkReminders();
     }, delay);
 
-    scheduleDesktopReminder(next, now.getTime(), result);
+    /* Electron already owns every reminder in the full schedule above. */
   }
 
   /* The desktop build schedules the reminder inside the Electron main
@@ -338,7 +394,7 @@
     var test = $('testNotificationBtn');
     if (toggle) toggle.addEventListener('change', function () {
       if (toggle.checked) enableNotifications();
-      else setEnabled(false);
+      else { setEnabled(false); clearDesktopReminders(); }
     });
     if (test) test.addEventListener('click', function () {
       if (!getEnabled()) {
@@ -348,6 +404,15 @@
       showSystemNotification(say('إشعار تجريبي', 'Test notification'),
         say('كده الإشعارات شغالة تمام.', 'Your system notifications are working.'),
         'notification-test:' + Date.now());
+    });
+  }
+
+  if (window.kashkoolDesktop && typeof window.kashkoolDesktop.onReminderFired === 'function') {
+    window.kashkoolDesktop.onReminderFired(function (tag) {
+      if (!tag) return;
+      markSeen(tag);
+      delete desktopScheduledKeys[tag];
+      checkReminders();
     });
   }
 
