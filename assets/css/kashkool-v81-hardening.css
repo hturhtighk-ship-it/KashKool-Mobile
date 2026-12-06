@@ -1,0 +1,20 @@
+.cloudDeleteSection {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, #d65b63 35%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, #d65b63 7%, transparent);
+}
+.cloudDeleteSection label { font-weight: 700; }
+.cloudDeleteSection input { width: 100%; min-width: 0; }
+.cloudDeleteSection button {
+  justify-self: start;
+  border-color: color-mix(in srgb, #d65b63 55%, transparent);
+  color: #e58b91;
+}
+.cloudDeleteSection .cloudSmallNotice { margin: 0; line-height: 1.7; }
+@media (max-width: 520px) {
+  .cloudDeleteSection button { width: 100%; }
+}

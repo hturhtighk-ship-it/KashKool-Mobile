@@ -150,12 +150,14 @@ if (notificationJs.includes('window.KashKoolNotifications') &&
   fail('Timer or notification engine is not connected to the desktop bridge');
 }
 
-if (mainJs.includes('setBackgroundThrottling(false)') &&
+if (mainJs.includes('setBackgroundThrottling(true)') &&
+    mainJs.includes('createReminderEngine') &&
+    mainJs.includes("kashkool:schedule-reminders") &&
     mainJs.includes('new Tray(') && mainJs.includes('Notification.isSupported()') &&
     mainJs.includes('LOCAL_PORT = 48762')) {
-  pass('Desktop tray, background timers, stable local storage origin, and notifications are present');
+  pass('Desktop tray, throttled hidden renderer, multi-reminder engine, stable local origin, and notifications are present');
 } else {
-  fail('Desktop background, stable local origin, or notification support is incomplete');
+  fail('Desktop background throttling, multi-reminder engine, stable local origin, or notification support is incomplete');
 }
 
 if (preloadJs.includes('contextBridge.exposeInMainWorld') &&
