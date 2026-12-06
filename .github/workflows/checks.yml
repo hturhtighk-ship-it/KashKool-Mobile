@@ -2,7 +2,7 @@ name: KashKool checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, hardening/1.0-account-privacy-notifications-ui]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -215,7 +215,7 @@ jobs:
 
   apply-safe-npm-patches:
     name: Apply compatible npm audit patches and verify Windows build
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'hardening/1.0-account-privacy-notifications-ui'
+    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'hardening/1.0-account-privacy-notifications-ui') || (github.event_name == 'push' && github.ref_name == 'hardening/1.0-account-privacy-notifications-ui')
     runs-on: windows-latest
     permissions:
       contents: write
