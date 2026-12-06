@@ -5,8 +5,16 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { spawnSync } = require('node:child_process');
 
-const SOURCE = fs.readFileSync(path.join(__dirname, '..', '..', 'kashkool-sw.js'), 'utf8');
+const root = path.join(__dirname, '..', '..');
+const SOURCE = fs.readFileSync(path.join(root, 'kashkool-sw.js'), 'utf8');
+const UPDATE_SOURCE = fs.readFileSync(path.join(root, 'assets', 'js', '45-app-update.js'), 'utf8');
+const buildScript = require(path.join(root, 'scripts', 'collect-web-assets.cjs'));
+
+/* The source worker is not stamped yet: the build and the desktop server give
+   it a real identity. The tests read it from the source. */
+const CURRENT_CACHE = (SOURCE.match(/const CACHE_NAME = '([^']+)'/) || [])[1] || 'kashkool-shell-1.0.0';
 
 function createHarness(options = {}) {
   const listeners = Object.create(null);
@@ -36,7 +44,7 @@ function createHarness(options = {}) {
   const caches = {
     open: async () => cache,
     match: async request => memory.get(cacheKey(request)),
-    keys: async () => (options.cacheNames || ['kashkool-shell-old', 'unrelated-cache', 'kashkool-shell-1.0.0']).slice(),
+    keys: async () => (options.cacheNames || ['kashkool-shell-old', 'unrelated-cache', CURRENT_CACHE]).slice(),
     delete: async name => { calls.deleted.push(name); return true; },
   };
 
@@ -200,3 +208,295 @@ test('clicking a notification focuses an existing app window', async () => {
   assert.equal(focused, 1);
   assert.deepEqual(app.calls.opened, []);
 });
+
+/* --- the shell identity -------------------------------------------------- */
+
+test('the source worker waits for the build stamp', () => {
+  assert.match(CURRENT_CACHE, /^kashkool-shell-1\.0\.0-BUILDSTAMP$/);
+});
+
+test('the shell stamp is stable for one shell and changes with the content', () => {
+  const entries = [
+    { path: 'index.html', content: '<html lang="ar"></html>' },
+    { path: 'assets/js/app.js', content: 'console.log(1);' },
+  ];
+  const stamp = buildScript.computeShellStamp(entries);
+
+  assert.match(stamp, /^[0-9a-f]{8}$/);
+  assert.equal(buildScript.computeShellStamp(entries.slice().reverse()), stamp);
+  assert.notEqual(
+    buildScript.computeShellStamp([{ path: 'index.html', content: '<html lang="ar"> </html>' }, entries[1]]),
+    stamp
+  );
+  assert.notEqual(
+    buildScript.computeShellStamp(entries.concat([{ path: 'assets/js/extra.js', content: '' }])),
+    stamp
+  );
+});
+
+test('the published worker carries a real content stamp', () => {
+  const build = spawnSync(process.execPath, [path.join(root, 'scripts', 'collect-web-assets.cjs')], {
+    encoding: 'utf8',
+  });
+  assert.equal(build.status, 0, build.stderr || build.stdout);
+
+  const published = fs.readFileSync(path.join(root, 'web', 'kashkool-sw.js'), 'utf8');
+  assert.doesNotMatch(published, /BUILDSTAMP/);
+  assert.match(published, /const CACHE_NAME = 'kashkool-shell-1\.0\.0-[0-9a-f]{8}';/);
+});
+
+test('the desktop app stamps the worker with the same rule', () => {
+  const desktop = loadDesktopMain();
+  assert.ok(desktop, 'the desktop main process can be read without Electron');
+
+  const entries = buildScript.shellStampEntries();
+  assert.equal(desktop.computeShellStamp(entries), buildScript.computeShellStamp(entries));
+  assert.deepEqual(
+    desktop.shellStampEntries().map((entry) => entry.path),
+    entries.map((entry) => entry.path)
+  );
+  assert.match(desktop.stampedServiceWorker(), /const CACHE_NAME = 'kashkool-shell-1\.0\.0-[0-9a-f]{8}';/);
+});
+
+test('a replaced shell tells the open pages that a new build is waiting', async () => {
+  const posted = [];
+  const app = createHarness({ clients: [{ postMessage(message) { posted.push(message); } }] });
+  let activation;
+  app.listeners.activate({ waitUntil(promise) { activation = Promise.resolve(promise); } });
+  await activation;
+
+  assert.equal(posted.length, 1);
+  assert.equal(posted[0].type, 'kashkool:update-ready');
+});
+
+test('an old stamped shell cache is dropped as well', async () => {
+  const app = createHarness({
+    cacheNames: ['kashkool-shell-1.0.0-oldstamp', 'kashkool-shell-1.0.0', 'other-cache'],
+  });
+  let activation;
+  app.listeners.activate({ waitUntil(promise) { activation = Promise.resolve(promise); } });
+  await activation;
+
+  assert.deepEqual(app.calls.deleted.slice().sort(), ['kashkool-shell-1.0.0', 'kashkool-shell-1.0.0-oldstamp']);
+});
+
+/* --- the update notice --------------------------------------------------- */
+
+function loadDesktopMain() {
+  const Module = require('node:module');
+  const originalLoad = Module._load;
+  const stub = {
+    app: {
+      setAppUserModelId() {},
+      on() {},
+      quit() {},
+      isPackaged: false,
+      requestSingleInstanceLock: () => true,
+      whenReady: () => new Promise(() => {}),
+      setLoginItemSettings() {},
+      getLoginItemSettings: () => ({ openAtLogin: false }),
+    },
+    BrowserWindow: function () {},
+    Tray: function () {},
+    Menu: { buildFromTemplate: () => ({}) },
+    Notification: { isSupported: () => false },
+    ipcMain: { handle() {}, on() {} },
+    nativeImage: { createFromPath: () => ({ isEmpty: () => true }), createEmpty: () => ({}) },
+    shell: { openExternal: () => Promise.resolve() },
+    dialog: { showErrorBox() {} },
+  };
+  Module._load = function (request) {
+    if (request === 'electron') return stub;
+    return originalLoad.apply(this, arguments);
+  };
+  try {
+    return require(path.join(root, 'desktop', 'main.cjs'));
+  } finally {
+    Module._load = originalLoad;
+  }
+}
+
+/* A tiny page: the update notice only needs a body, a service worker and a
+   way to tell whether the learner is busy right now. */
+function createPageHarness(options = {}) {
+  const created = [];
+  const reloads = [];
+  const intervals = [];
+  const state = {
+    dialogOpen: Boolean(options.dialogOpen),
+    activeElement: options.activeElement || null,
+  };
+
+  function createElement(tag) {
+    const element = {
+      tagName: String(tag).toUpperCase(),
+      children: [],
+      style: {},
+      attributes: {},
+      handlers: Object.create(null),
+      id: '',
+      className: '',
+      textContent: '',
+      removed: false,
+      appendChild(child) { this.children.push(child); child.parent = this; return child; },
+      addEventListener(name, handler) {
+        (this.handlers[name] = this.handlers[name] || []).push(handler);
+      },
+      setAttribute(name, value) { this.attributes[name] = value; },
+      remove() {
+        this.removed = true;
+        if (this.parent) this.parent.children = this.parent.children.filter((item) => item !== this);
+      },
+      click() { (this.handlers.click || []).forEach((handler) => handler({ type: 'click' })); },
+    };
+    created.push(element);
+    return element;
+  }
+
+  const body = createElement('body');
+  const page = {
+    readyState: 'complete',
+    documentElement: { lang: options.lang || 'ar' },
+    body,
+    get activeElement() { return state.activeElement; },
+    createElement,
+    getElementById(id) {
+      return created.find((element) => element.id === id && !element.removed) || null;
+    },
+    querySelector(selector) {
+      return state.dialogOpen && selector === 'dialog[open]' ? { tagName: 'DIALOG' } : null;
+    },
+    addEventListener() {},
+  };
+
+  const serviceWorker = {
+    controller: options.controller || null,
+    handlers: Object.create(null),
+    addEventListener(name, handler) {
+      (this.handlers[name] = this.handlers[name] || []).push(handler);
+    },
+    ready: Promise.resolve({ update: async () => {} }),
+  };
+
+  vm.runInNewContext(UPDATE_SOURCE, {
+    navigator: options.withoutServiceWorker ? {} : { serviceWorker },
+    location: { protocol: options.protocol || 'https:', reload() { reloads.push(true); } },
+    document: page,
+    localStorage: { getItem: () => options.lang || 'ar' },
+    setInterval(handler, delay) { intervals.push({ handler, delay }); return intervals.length; },
+    clearInterval() {},
+    setTimeout() { return 0; },
+    clearTimeout() {},
+    console,
+  });
+
+  function fire(name) {
+    (serviceWorker.handlers[name] || []).forEach((handler) => {
+      handler({ data: { type: 'kashkool:update-ready' } });
+    });
+  }
+
+  function notice() {
+    return page.getElementById('kashkool-update-notice');
+  }
+
+  function button(className) {
+    const box = notice();
+    if (!box) return null;
+    return box.children.find((child) => child.className === className) || null;
+  }
+
+  return { page, serviceWorker, reloads, intervals, state, fire, notice, button };
+}
+
+test('a new worker shows a notice and never reloads the page', () => {
+  const page = createPageHarness({ controller: { name: 'old worker' } });
+
+  page.fire('controllerchange');
+
+  assert.ok(page.notice(), 'the notice is shown');
+  assert.equal(page.reloads.length, 0);
+});
+
+test('the first worker that takes over the page is not an update', () => {
+  const page = createPageHarness({ controller: null });
+
+  page.fire('controllerchange');
+
+  assert.equal(page.notice(), null);
+  assert.equal(page.reloads.length, 0);
+});
+
+test('the worker message shows the same notice', () => {
+  const page = createPageHarness({ controller: { name: 'old worker' } });
+
+  page.fire('message');
+
+  assert.ok(page.notice());
+  assert.equal(page.reloads.length, 0);
+});
+
+test('the page reloads only when the learner presses the button', () => {
+  const page = createPageHarness({ controller: { name: 'old worker' } });
+  page.fire('controllerchange');
+
+  page.button('add').click();
+
+  assert.equal(page.reloads.length, 1);
+});
+
+test('a reload waits while a dialog is open', () => {
+  const page = createPageHarness({ controller: { name: 'old worker' }, dialogOpen: true });
+  page.fire('controllerchange');
+
+  page.button('add').click();
+  assert.equal(page.reloads.length, 0, 'the page is not reloaded while a dialog is open');
+
+  page.state.dialogOpen = false;
+  const watcher = page.intervals[page.intervals.length - 1];
+  assert.ok(watcher, 'the notice waits for a quiet moment');
+  watcher.handler();
+
+  assert.equal(page.reloads.length, 1);
+});
+
+test('a reload waits while a field is being typed in', () => {
+  const field = { tagName: 'INPUT', isContentEditable: false };
+  const page = createPageHarness({ controller: { name: 'old worker' }, activeElement: field });
+  page.fire('controllerchange');
+
+  page.button('add').click();
+  assert.equal(page.reloads.length, 0, 'the page is not reloaded while the learner types');
+
+  page.state.activeElement = null;
+  page.intervals[page.intervals.length - 1].handler();
+
+  assert.equal(page.reloads.length, 1);
+});
+
+test('the notice can be dismissed without reloading', () => {
+  const page = createPageHarness({ controller: { name: 'old worker' } });
+  page.fire('controllerchange');
+
+  page.button('ghost').click();
+
+  assert.equal(page.notice(), null);
+  assert.equal(page.reloads.length, 0);
+});
+
+test('the update notice stays silent without a service worker', () => {
+  const page = createPageHarness({ withoutServiceWorker: true });
+
+  assert.equal(page.notice(), null);
+  assert.equal(page.reloads.length, 0);
+});
+
+test('the update notice stays silent on a file page', () => {
+  const page = createPageHarness({ protocol: 'file:', controller: { name: 'old worker' } });
+
+  page.fire('controllerchange');
+
+  assert.equal(page.notice(), null);
+  assert.equal(page.reloads.length, 0);
+});
+

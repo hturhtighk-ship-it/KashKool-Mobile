@@ -1,5 +1,10 @@
 /* KashKool offline shell. Local timers continue in the desktop tray build. */
-const CACHE_NAME = 'kashkool-shell-1.0.0';
+/* The cache identity carries a content stamp of the shell. The web build and
+   the desktop server replace the placeholder below with a hash of index.html,
+   the styles, the scripts, the manifest and this file, so every build that
+   changes the shell installs a new worker, precaches the current shell and
+   drops the old cache. The placeholder is only valid for an unbuilt tree. */
+const CACHE_NAME = 'kashkool-shell-1.0.0-BUILDSTAMP';
 const SHELL_FILES = [
   './',
   './index.html',
@@ -69,6 +74,7 @@ const SHELL_FILES = [
   './assets/js/42-v78-advisor.js',
   './assets/js/43-v79-brain.js',
   './assets/js/44-v80-mind.js',
+  './assets/js/45-app-update.js',
   './assets/js/99-notifications.js',
 ];
 
@@ -77,10 +83,30 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(
-    keys.filter(key => key.startsWith('kashkool-shell-') && key !== CACHE_NAME).map(key => caches.delete(key))
-  )).then(() => self.clients.claim()));
+  event.waitUntil(caches.keys().then(keys => {
+    /* Only the KashKool shell caches belong to this worker. Anything else in
+       the browser stays untouched. */
+    const stale = keys.filter(key => key.startsWith('kashkool-shell-') && key !== CACHE_NAME);
+    return Promise.all(stale.map(key => caches.delete(key)))
+      .then(() => self.clients.claim())
+      /* A replaced shell means the open page still runs the older code. The
+         page is told about it, but it decides when to reload. */
+      .then(() => (stale.length ? announceUpdate() : null));
+  }));
 });
+
+/* Tell every open page that a newer shell is waiting. The notice is only a
+   message; the page never reloads because of it. */
+function announceUpdate() {
+  return self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    .then(clients => {
+      clients.forEach(client => {
+        try {
+          client.postMessage({ type: 'kashkool:update-ready' });
+        } catch (postError) {}
+      });
+    });
+}
 
 self.addEventListener('fetch', event => {
   const request = event.request;

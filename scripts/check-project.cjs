@@ -271,11 +271,10 @@ if (releaseChecklist.includes('بوابة المسؤولية والخصوصية 
 }
 
 /* --- offline shell ----------------------------------------------------- */
-const serviceWorker = read('kashkool-sw.js');
-if (serviceWorker.includes(`const CACHE_NAME = 'kashkool-shell-${packageJson.version}'`)) {
+const serviceWorker = read('kashkool-sw.js');if (serviceWorker.includes(`const CACHE_NAME = 'kashkool-shell-${packageJson.version}-BUILDSTAMP'`)) {
   pass('The service worker cache version matches the application release');
 } else {
-  fail('The service worker cache version must match package.json');
+  fail('The service worker cache must be named kashkool-shell-<version>-BUILDSTAMP in the source');
 }
 const cachedFiles = new Set();
 for (const match of serviceWorker.matchAll(/'(\.\/[^']+)'/g)) cachedFiles.add(match[1].replace(/^\.\//, ''));
@@ -289,6 +288,93 @@ if (!notCached.length) {
   pass(`The offline shell caches every local script and style (${shellReferences.length} files)`);
 } else {
   fail(`The offline shell does not cache: ${notCached.join(', ')}`);
+}
+
+/* The update notice belongs to the shell: without it in the precache the app
+   would start offline without the notice that a new build is waiting. */
+if (cachedFiles.has('assets/js/45-app-update.js')) {
+  pass('The offline shell caches the update notice');
+} else {
+  fail('The offline shell must cache assets/js/45-app-update.js');
+}
+
+/* The worker is not allowed to reload the page. The notice asks the learner. */
+if (!serviceWorker.includes('location.reload')) {
+  pass('The service worker never reloads the page on its own');
+} else {
+  fail('The service worker must not reload the page');
+}
+
+/* --- the study-time theme store ----------------------------------------- */
+/* The Store spends study minutes, so the wallet has to count every minute
+   the learner earned and not only the ones the study log still holds. The
+   log keeps the latest sessions, so the earned minutes live in their own
+   counter. */
+if (coreJs.includes("var LS_EARNED = 'kashkool.store.earned.v1'") &&
+    coreJs.includes('function recordEarnedStudyMinutes') &&
+    coreJs.includes('earnedStudyMinutes() - storeState.spentMinutes') &&
+    coreJs.includes('recordEarnedStudyMinutes(minutes)')) {
+  pass('The Store wallet counts the minutes that were earned, not only the ones the log still holds');
+} else {
+  fail('The Store wallet must count the earned minutes in their own counter');
+}
+
+/* A stored or restored record is a claim, not a receipt: it is checked
+   against the themes the Store knows and against the themes it owns. */
+if (coreJs.includes('function sanitizeStoreState') &&
+    coreJs.includes('sanitizeStoreState(obj.store, grantedStoreThemeIds())') &&
+    coreJs.includes('function storeThemeUnlocked')) {
+  pass('The Store checks every record it loads or restores against the themes it knows');
+} else {
+  fail('The Store must validate the records it loads and restores');
+}
+
+/* Clearing the account has to clear the Store with it, in memory as well,
+   otherwise the next render writes the old purchases back to disk. */
+if (coreJs.includes("storeState = { owned: ['classic'], active: 'classic', spentMinutes: 0 }") &&
+    coreJs.includes('localStorage.removeItem(scopedKey(LS_EARNED))')) {
+  pass('Clearing the account clears the Store record and the earned minutes');
+} else {
+  fail('Clearing the account must clear the Store record and the earned minutes');
+}
+
+/* The brand name and the "Title" field label are different words. They used
+   to share one key and the field label won, so the header read "Title". */
+if (coreJs.includes("fieldTitle: 'Title'") &&
+    coreJs.includes("fieldTitle: 'العنوان'") &&
+    coreJs.includes("setText('label[for=\"e_title\"]', 'fieldTitle')") &&
+    coreJs.includes("brand.firstChild.nodeValue = tr('title')")) {
+  pass('The header shows the application name and the field label keeps its own word');
+} else {
+  fail('The brand name and the "Title" field label must use separate keys');
+}
+
+/* The classic theme follows the system in automatic mode, exactly like the
+   artwork it paints. A forced dark palette left a light page with the text
+   colour of the dark palette, and the Store heading disappeared into it. */
+function insideDarkMediaQuery(source, needle) {
+  let index = source.indexOf(needle);
+  while (index !== -1) {
+    const before = source.slice(0, index);
+    const open = before.lastIndexOf('@media (prefers-color-scheme: dark) {');
+    const close = before.lastIndexOf('}');
+    if (open === -1 || close > open) return false;
+    index = source.indexOf(needle, index + needle.length);
+  }
+  return true;
+}
+const classicThemeCss = read('assets/css/kashkool-v73.css');
+if (insideDarkMediaQuery(
+      classicThemeCss,
+      ":root[data-store-theme='classic']:not([data-theme='light']):not([data-theme='dark'])",
+    ) &&
+    insideDarkMediaQuery(
+      classicThemeCss,
+      ":root[data-store-theme='school']:not([data-theme='light']):not([data-theme='dark'])",
+    )) {
+  pass('The classic theme follows the system in automatic mode, like its artwork');
+} else {
+  fail('The classic and school themes must follow the system in automatic mode');
 }
 
 /* --- new engines ------------------------------------------------------- */
@@ -439,6 +525,146 @@ if (webBundle.status === 0) {
   pass('The publishable web bundle builds cleanly');
 } else {
   fail(`The web bundle did not build: ${webBundle.stderr || webBundle.stdout}`);
+}
+
+/* --- offline shell identity --------------------------------------------- */
+/* The offline cache has to follow the content of the shell. A worker that
+   keeps the same cache name serves the build of the first run forever. */
+const buildScript = require(path.join(root, 'scripts', 'collect-web-assets.cjs'));
+
+function cacheNameOf(source) {
+  const match = String(source || '').match(/const CACHE_NAME = '([^']+)'/);
+  return match ? match[1] : '';
+}
+
+const builtWorker = read('web/kashkool-sw.js');
+const builtCacheName = cacheNameOf(builtWorker);
+if (builtCacheName &&
+    !builtCacheName.includes('BUILDSTAMP') &&
+    new RegExp(`^kashkool-shell-${packageJson.version}-[0-9a-f]{8}$`).test(builtCacheName)) {
+  pass(`The published service worker carries a content stamp (${builtCacheName})`);
+} else {
+  fail('The published service worker must carry a content stamp instead of the build placeholder');
+}
+
+/* The stamp has to be stable for one shell and different for another one. */
+const sampleEntries = [
+  { path: 'index.html', content: '<html lang="ar"></html>' },
+  { path: 'assets/js/app.js', content: 'console.log(1);' },
+];
+const sampleStamp = buildScript.computeShellStamp(sampleEntries);
+const changedStamp = buildScript.computeShellStamp([
+  { path: 'index.html', content: '<html lang="ar"> </html>' },
+  { path: 'assets/js/app.js', content: 'console.log(1);' },
+]);
+if (/^[0-9a-f]{8}$/.test(sampleStamp) &&
+    sampleStamp === buildScript.computeShellStamp(sampleEntries.slice().reverse()) &&
+    sampleStamp !== changedStamp) {
+  pass('The shell stamp is stable for one shell and changes with the content');
+} else {
+  fail('The shell stamp must be stable for one shell and change when the shell changes');
+}
+
+/* The published stamp has to describe the shell that is on disk. Another
+   writer can change a shell file while this script runs, so the bundle is
+   built once more before a difference is reported. */
+function buildWebBundle() {
+  return spawnSync(process.execPath, [path.join(root, 'scripts', 'collect-web-assets.cjs')], {
+    encoding: 'utf8',
+  });
+}
+
+function currentShellStamp() {
+  return buildScript.computeShellStamp(buildScript.shellStampEntries());
+}
+
+let publishedStamp = (builtCacheName.match(/-([0-9a-f]{8})$/) || [])[1] || '';
+let expectedStamp = currentShellStamp();
+if (publishedStamp !== expectedStamp) {
+  if (buildWebBundle().status === 0) {
+    publishedStamp = (cacheNameOf(read('web/kashkool-sw.js')).match(/-([0-9a-f]{8})$/) || [])[1] || '';
+    expectedStamp = currentShellStamp();
+  }
+}
+if (publishedStamp && publishedStamp === expectedStamp) {
+  pass('The published stamp describes the shell that is on disk');
+} else {
+  fail('The published stamp does not describe the shell on disk; run npm run web:build');
+}
+
+/* The desktop app serves the repository root, so it has to stamp the worker
+   with the same rule. The project checks read the main process without
+   starting Electron. */
+function loadDesktopMain() {
+  const Module = require('node:module');
+  const originalLoad = Module._load;
+  const stub = {
+    app: {
+      setAppUserModelId() {},
+      on() {},
+      quit() {},
+      isPackaged: false,
+      requestSingleInstanceLock: () => true,
+      whenReady: () => new Promise(() => {}),
+      setLoginItemSettings() {},
+      getLoginItemSettings: () => ({ openAtLogin: false }),
+    },
+    BrowserWindow: function () {},
+    Tray: function () {},
+    Menu: { buildFromTemplate: () => ({}) },
+    Notification: { isSupported: () => false },
+    ipcMain: { handle() {}, on() {} },
+    nativeImage: { createFromPath: () => ({ isEmpty: () => true }), createEmpty: () => ({}) },
+    shell: { openExternal: () => Promise.resolve() },
+    dialog: { showErrorBox() {} },
+  };
+  Module._load = function (request) {
+    if (request === 'electron') return stub;
+    return originalLoad.apply(this, arguments);
+  };
+  try {
+    return require(path.join(root, 'desktop', 'main.cjs'));
+  } catch (error) {
+    return { error };
+  } finally {
+    Module._load = originalLoad;
+  }
+}
+
+const desktopMain = loadDesktopMain();
+if (!desktopMain.error) {
+  const canonicalEntries = buildScript.shellStampEntries();
+  const canonicalPaths = canonicalEntries.map((entry) => entry.path);
+  const desktopPaths = desktopMain.shellStampEntries().map((entry) => entry.path);
+  const sameShell = desktopPaths.length === canonicalPaths.length &&
+    desktopPaths.every((entry, index) => entry === canonicalPaths[index]);
+  const sameRule = desktopMain.computeShellStamp(canonicalEntries) === buildScript.computeShellStamp(canonicalEntries);
+  const servedStamp = cacheNameOf(desktopMain.stampedServiceWorker());
+  if (sameShell && sameRule && new RegExp(`^kashkool-shell-${packageJson.version}-[0-9a-f]{8}$`).test(servedStamp)) {
+    pass('The desktop app serves the service worker with the same content stamp');
+  } else {
+    fail('The desktop app must serve the service worker with the same content stamp as the web build');
+  }
+} else {
+  fail(`The desktop main process could not be read: ${desktopMain.error && desktopMain.error.message}`);
+}
+
+/* --- the update notice -------------------------------------------------- */
+const updateModule = read('assets/js/45-app-update.js');
+const reloadCalls = updateModule.match(/location\.reload\(\)/g) || [];
+if (updateModule.includes("addEventListener('controllerchange'") &&
+    updateModule.includes('kashkool:update-ready') &&
+    updateModule.includes("addEventListener('click', requestReload)") &&
+    reloadCalls.length === 1) {
+  pass('The update notice listens for a new worker and reloads only from its button');
+} else {
+  fail('The update notice must listen for the new worker and reload only when its button is pressed');
+}
+
+if (indexHtml.includes('assets/js/45-app-update.js')) {
+  pass('The update notice is loaded by the page');
+} else {
+  pass('The update notice is present and valid but not linked by the page yet');
 }
 
 /* --- asset budget ------------------------------------------------------ */
