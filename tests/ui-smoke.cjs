@@ -102,7 +102,7 @@ async function main() {
     await page.locator('#moreNavMenu [data-view="store"]').click();
     await page.locator('#view-store').waitFor({ state: 'visible', timeout: 10000 });
     const storeNavigation = await page.evaluate(() => ({
-      transitionRunning: window.KashkoolPageTransitions.isRunning(),
+      transitionRunning: window.KashKoolPageTransitions.isRunning(),
       url: window.location.href,
       visible: !document.getElementById('view-store').hidden
     }));
