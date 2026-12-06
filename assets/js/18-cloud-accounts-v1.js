@@ -54,6 +54,7 @@
      memory, so a reload let the cloud overwrite newer local work.
      These additions keep the same public API and fix all four. */
   var VERSIONS_KEY = 'kashkool.sync.versions.v1';
+  var OUTBOX_PREFIX = 'kashkool.sync.outbox.v1.';
   var SYNC_FLUSH_DELAY = 850;
   var SYNC_MAX_RETRIES = 6;
   var SYNC_POLL_MS = 45000;
@@ -143,6 +144,12 @@
       cloudSignedInLabel: ['متصل باسم', 'Signed in as'],
       cloudSyncNowBtn: ['مزامنة الآن', 'Sync now'],
       cloudLogoutBtn: ['تسجيل الخروج', 'Sign out'],
+      cloudDeletePasswordLabel: ['أكّد كلمة المرور لحذف الحساب', 'Confirm password to delete account'],
+      cloudDeleteAccountBtn: ['حذف الحساب وبياناته السحابية', 'Delete account and cloud data'],
+      cloudDeleteNotice: [
+        'سيُحذف الحساب وسجلاته السحابية وبياناته المحلية على هذا الجهاز. النسخ المحلية على أجهزة أخرى غير متصلة لا يمكن حذفها عن بُعد؛ افتح تلك الأجهزة واتصل بالإنترنت قبل اعتبار الحذف مكتملًا.',
+        'This deletes the account, its cloud records, and this device’s account data. Offline local copies on other devices cannot be erased remotely; open those devices and connect them before treating deletion as complete.'
+      ],
       cloudPasswordNotice: [
         'استخدم كلمة مرور قوية واحتفظ بها؛ حساب اسم المستخدم فقط لا يوفّر استعادة كلمة المرور بالبريد.',
         'Use a strong password and keep it safe. Username-only accounts cannot reset a forgotten password by email.',
@@ -261,6 +268,10 @@
       'auth/network-request-failed': [
         'تعذّر الاتصال. تحقق من الإنترنت ثم أعد المحاولة.',
         'Network error. Check your connection and try again.',
+      ],
+      'auth/requires-recent-login': [
+        'تأكيد كلمة المرور غير كافٍ أو انتهت صلاحية الجلسة. سجّل الدخول مجددًا ثم أعد المحاولة.',
+        'This action needs a recent sign-in. Sign in again and retry.',
       ],
       'permission-denied': [
         'رفض Firestore العملية. راجع قواعد الأمان المطلوبة داخل إعداد المزامنة.',
@@ -522,16 +533,88 @@
       nativeSetItem.call(localStorage, VERSIONS_KEY, JSON.stringify(store));
     } catch (e) {}
   }
+  function outboxStorageKey(uid) {
+    return OUTBOX_PREFIX + String(uid || 'default');
+  }
+  function readPendingOutbox(uid) {
+    try {
+      var raw = nativeGetItem.call(localStorage, outboxStorageKey(uid));
+      var parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+  function writePendingOutbox(uid, items) {
+    try {
+      nativeSetItem.call(localStorage, outboxStorageKey(uid), JSON.stringify(items));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  function persistOutboxItem(uid, item) {
+    var helper = window.KashKoolSyncOutbox;
+    if (!helper) return false;
+    var next = helper.upsert(readPendingOutbox(uid), item, function (key) {
+      return scopedSyncKey(key, uid);
+    });
+    return writePendingOutbox(uid, next);
+  }
+  function restorePendingOutbox(uid) {
+    var helper = window.KashKoolSyncOutbox;
+    if (!helper) return { restored: 0, missing: 0 };
+    var restored = helper.restore(readPendingOutbox(uid), function (key) {
+      return nativeGetItem.call(localStorage, key);
+    }, function (key) {
+      return scopedSyncKey(key, uid);
+    });
+    restored.writes.forEach(function (item) {
+      pendingWrites.set(item.key, item);
+      localVersions[item.key] = Math.max(Number(localVersions[item.key]) || 0, item.updatedAt);
+    });
+    persistLocalVersions();
+    return { restored: restored.writes.length, missing: restored.missingKeys.length };
+  }
+  function prunePendingOutbox(uid) {
+    var helper = window.KashKoolSyncOutbox;
+    if (!helper) return;
+    var entries = helper.normalize(readPendingOutbox(uid), function (key) {
+      return scopedSyncKey(key, uid);
+    });
+    var kept = entries.filter(function (entry) {
+      return (Number(localVersions[entry.key]) || 0) === entry.updatedAt;
+    });
+    writePendingOutbox(uid, kept);
+    Array.from(pendingWrites.entries()).forEach(function (pair) {
+      var key = pair[0];
+      var item = pair[1];
+      if ((Number(localVersions[key]) || 0) > Number(item.updatedAt || 0)) pendingWrites.delete(key);
+    });
+  }
+  function acknowledgePendingOutbox(uid, batch) {
+    var helper = window.KashKoolSyncOutbox;
+    if (!helper) return;
+    writePendingOutbox(uid, helper.acknowledge(readPendingOutbox(uid), batch, function (key) {
+      return scopedSyncKey(key, uid);
+    }));
+  }
   function queueRecordWrite(key, value, deleted) {
     if (!currentUser || !syncReady || syncApplying || !scopedSyncKey(key, currentUser.uid)) return;
     var stamp = Date.now();
     localVersions[key] = stamp;
     persistLocalVersions();
-    pendingWrites.set(key, {
+    var queued = {
       key: key,
       value: deleted ? null : String(value == null ? '' : value),
       deleted: !!deleted,
       updatedAt: stamp,
+    };
+    pendingWrites.set(key, queued);
+    persistOutboxItem(currentUser.uid, {
+      key: key,
+      updatedAt: stamp,
+      deleted: !!deleted,
     });
     if ($('cloudAccountBanner'))
       setBanner(
@@ -688,6 +771,7 @@
     pendingWrites.clear();
     try {
       await writeBatch(recordCollection(uid), batch);
+      acknowledgePendingOutbox(uid, batch);
       syncRetries = 0;
       lastSyncError = '';
       lastSyncAt = Date.now();
@@ -1034,9 +1118,15 @@
     if (options.migrateFrom && options.migrateFrom !== uid) migrateLocalAccount(options.migrateFrom, uid);
     setAccountLocally(uid, name);
     setAuthUi();
+    restorePendingOutbox(uid);
     var changed = await bootstrapCloud(uid);
+    prunePendingOutbox(uid);
     listenForCloudChanges(uid);
     startSyncPoll();
+    if (pendingWrites.size) {
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(flushPendingWrites, 0);
+    }
     setAuthUi();
     return { accountChanged: oldId !== uid, dataChanged: changed };
   }
@@ -1208,6 +1298,113 @@
       if (b) b.disabled = false;
     }
   }
+  function clearDeletedAccountLocalData(uid) {
+    var suffix = '.' + String(uid || '');
+    try {
+      var keys = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var key = localStorage.key(i);
+        if (key && key.indexOf('kashkool.') === 0 && key.endsWith(suffix)) keys.push(key);
+      }
+      keys.forEach(function (key) {
+        try { nativeRemoveItem.call(localStorage, key); } catch (e) {}
+      });
+
+      nativeRemoveItem.call(localStorage, SNAP_PREFIX + uid);
+      nativeRemoveItem.call(localStorage, localConflictKey(uid));
+      nativeRemoveItem.call(localStorage, outboxStorageKey(uid));
+
+      var versions = readVersionStore();
+      delete versions[uid];
+      nativeSetItem.call(localStorage, VERSIONS_KEY, JSON.stringify(versions));
+
+      var accounts = safeJson(nativeGetItem.call(localStorage, ACCOUNTS_KEY) || '[]', []);
+      if (!Array.isArray(accounts)) accounts = [];
+      accounts = accounts.filter(function (account) { return account && account.id !== uid; });
+      nativeSetItem.call(localStorage, ACCOUNTS_KEY, JSON.stringify(accounts));
+      nativeSetItem.call(localStorage, ACTIVE_KEY, 'default');
+    } catch (e) {}
+    setSignedOutLocally();
+  }
+
+  async function deleteCloudAccountRecords(uid) {
+    var col = recordCollection(uid);
+    var deleted = 0;
+    while (true) {
+      var snapshot = await col.limit(400).get();
+      if (snapshot.empty) break;
+      var batch = firestore.batch();
+      snapshot.docs.forEach(function (doc) { batch.delete(doc.ref); });
+      await batch.commit();
+      deleted += snapshot.size;
+    }
+    return deleted;
+  }
+
+  async function deleteAccount() {
+    if (!currentUser || !auth || !firestore) return;
+    var user = currentUser;
+    var uid = user.uid;
+    var passwordInput = $('cloudDeletePassword');
+    var password = String(passwordInput && passwordInput.value || '');
+    var button = $('cloudDeleteAccountBtn');
+
+    if (!password) {
+      setBanner(T('اكتب كلمة المرور الحالية لتأكيد الحذف.', 'Enter your current password to confirm deletion.'), 'error');
+      return;
+    }
+    if (!confirm(T(
+      'تحذير نهائي: سيتم حذف الحساب وجميع سجلاته السحابية والبيانات المرتبطة به على هذا الجهاز. تأكد من تصدير نسخة احتياطية أولًا. النسخ غير المتصلة على أجهزتك الأخرى لن تُحذف عن بُعد.',
+      'Final warning: this permanently deletes the account and its cloud records, plus its account data on this device. Export a backup first. Offline copies on your other devices cannot be deleted remotely.'
+    ))) return;
+
+    authActionInProgress = true;
+    if (button) button.disabled = true;
+    try {
+      var credential = firebase.auth.EmailAuthProvider.credential(user.email, password);
+      await user.reauthenticateWithCredential(credential);
+      await flushPendingWrites();
+      if (pendingWrites.size) {
+        throw new Error('Some changes are still waiting to sync. Reconnect and sync before deleting the account.');
+      }
+
+      clearTimeout(syncTimer);
+      clearTimeout(syncRetryTimer);
+      clearTimeout(resubscribeTimer);
+      clearInterval(syncPollTimer);
+      if (unsubscribeRecords) {
+        try { unsubscribeRecords(); } catch (e) {}
+        unsubscribeRecords = null;
+      }
+      listeningUid = '';
+      syncReady = false;
+
+      await deleteCloudAccountRecords(uid);
+      await user.delete();
+
+      currentUser = null;
+      pendingWrites.clear();
+      localVersions = Object.create(null);
+      clearDeletedAccountLocalData(uid);
+      try { await auth.signOut(); } catch (e) {}
+      authActionInProgress = false;
+      if (passwordInput) passwordInput.value = '';
+      setBanner(T('تم حذف الحساب وسجلاته السحابية.', 'The account and its cloud records were deleted.'), 'ok');
+      location.reload();
+    } catch (err) {
+      if (auth.currentUser && auth.currentUser.uid === uid) {
+        try {
+          await connectUser(auth.currentUser, { username: usernameFromUser(auth.currentUser) });
+        } catch (recoveryError) {}
+      }
+      authActionInProgress = false;
+      setBanner(authError(err, 'حذف الحساب'), 'error');
+    } finally {
+      if (button) button.disabled = false;
+      if (passwordInput) passwordInput.value = '';
+    }
+  }
+
   async function logout() {
     if (!auth) return;
     if (
@@ -1424,6 +1621,7 @@
   if ($('cloudLoginBtn')) $('cloudLoginBtn').addEventListener('click', login);
   if ($('cloudRegisterBtn')) $('cloudRegisterBtn').addEventListener('click', register);
   if ($('cloudLogoutBtn')) $('cloudLogoutBtn').addEventListener('click', logout);
+  if ($('cloudDeleteAccountBtn')) $('cloudDeleteAccountBtn').addEventListener('click', deleteAccount);
   if ($('cloudSyncNowBtn')) $('cloudSyncNowBtn').addEventListener('click', syncNow);
   if ($('saveFirebaseConfigBtn')) $('saveFirebaseConfigBtn').addEventListener('click', saveConfig);
   if ($('copyCloudRulesBtn')) $('copyCloudRulesBtn').addEventListener('click', copyRules);
