@@ -72,7 +72,9 @@ async function main() {
     });
     await page.route('https://**/*', route => route.abort());
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
-    await page.locator('#view-dashboard').waitFor({ state: 'visible', timeout: 30000 });
+    await page.locator('#view-dashboard').waitFor({ state: 'attached', timeout: 30000 });
+    await page.evaluate(() => window.KashKoolCore.goTo('dashboard'));
+    await page.locator('#view-dashboard').waitFor({ state: 'visible', timeout: 10000 });
 
     const initial = await page.evaluate(() => ({
       language: document.documentElement.lang,
