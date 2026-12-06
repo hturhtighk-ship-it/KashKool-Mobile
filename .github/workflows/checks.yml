@@ -168,10 +168,17 @@ jobs:
       - name: Install locked project dependencies
         run: npm ci
 
+      - name: Inspect vulnerable dependency paths
+        shell: bash
+        run: |
+          npm ls cross-spawn tar --all > npm-vulnerable-dependency-tree.txt 2>&1 || true
+          cat npm-vulnerable-dependency-tree.txt
+
       - name: Create dependency audit report
         shell: bash
         run: |
           npm audit --json > npm-audit-report.json || true
+          npm audit fix --dry-run --json > npm-audit-fix-plan.json || true
           node <<'NODE'
           const fs = require('node:fs');
           const report = JSON.parse(fs.readFileSync('npm-audit-report.json', 'utf8'));
@@ -199,6 +206,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: KashKool-dependency-audit
-          path: npm-audit-report.json
+          path: |
+            npm-audit-report.json
+            npm-audit-fix-plan.json
+            npm-vulnerable-dependency-tree.txt
           if-no-files-found: error
           retention-days: 14
