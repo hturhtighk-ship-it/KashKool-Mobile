@@ -111,6 +111,11 @@ async function main() {
       'Store should not start the full-screen curtain that resembles a page reload');
     assert.equal(documentNavigations, 0, 'Opening Store must not navigate or reload the document');
 
+    // The replay control lives in Settings, so return there after the Store
+    // navigation assertion instead of trying to click a hidden settings node.
+    await page.evaluate(() => window.KashKoolCore.goTo('settings'));
+    await page.locator('#view-settings').waitFor({ state: 'visible', timeout: 10000 });
+    await page.locator('#kkTourReplayBtn').waitFor({ state: 'visible', timeout: 10000 });
     await page.locator('#kkTourReplayBtn').click();
     await page.locator('#kkTour').waitFor({ state: 'visible', timeout: 10000 });
     await page.keyboard.press('Escape');
