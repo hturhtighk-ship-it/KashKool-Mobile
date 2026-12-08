@@ -8679,12 +8679,18 @@
   });
 
   function openAccountManager() {
-    if (window.KashkoolCloudAccounts && typeof window.KashkoolCloudAccounts.open === 'function')
-      window.KashKoolCloudAccounts.open();
-    else if ($('dlgAccounts') && !$('dlgAccounts').open) $('dlgAccounts').showModal();
-    /* The list of local accounts has to be in the dialog when it opens.
-       It used to be filled only by a language change while the dialog was
-       already open, so the switch and delete controls were unreachable. */
+    /* Use the exact exported API name. The previous mixed-case reference
+       passed the availability check, then called an undefined property on
+       window and stopped before the account dialog could open. */
+    var cloudAccounts = window.KashkoolCloudAccounts;
+    var accountDialog = $('dlgAccounts');
+    if (cloudAccounts && typeof cloudAccounts.open === 'function') {
+      cloudAccounts.open();
+    } else if (accountDialog && !accountDialog.open) {
+      accountDialog.showModal();
+    }
+
+    /* Populate the local account switcher every time the manager opens. */
     renderAccounts();
   }
   $('accountBtn').addEventListener('click', openAccountManager);
