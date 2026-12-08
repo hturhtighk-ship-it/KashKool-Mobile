@@ -884,54 +884,29 @@
     } catch (e) {}
   }
   function showRemoteUpdateNotice() {
-    if (!remoteReloadPending || !document.body) return;
-    if (document.getElementById('kashkool-cloud-update-notice')) return;
-
-    /* A cloud snapshot can arrive while the learner is changing sections.
-       Never turn a background sync event into an unexpected full reload.
-       The refreshed shell is applied only after an explicit click. */
+    if (!remoteReloadPending || !document.body || $('kashkool-cloud-update-notice')) return;
     var box = document.createElement('div');
     box.id = 'kashkool-cloud-update-notice';
     box.className = 'notice';
     box.setAttribute('role', 'status');
-    box.setAttribute('aria-live', 'polite');
-    box.style.position = 'fixed';
-    box.style.insetBlockEnd = '18px';
-    box.style.insetInlineStart = '18px';
-    box.style.zIndex = '9600';
-    box.style.display = 'flex';
-    box.style.alignItems = 'center';
-    box.style.flexWrap = 'wrap';
-    box.style.gap = '10px';
-    box.style.maxWidth = 'min(520px, calc(100vw - 36px))';
-    box.style.boxShadow = '0 12px 28px -18px rgba(10, 14, 24, 0.75)';
-
+    box.style.cssText =
+      'position:fixed;inset-inline-start:18px;inset-block-end:18px;z-index:9600;' +
+      'max-width:min(520px,calc(100vw - 36px));display:flex;flex-wrap:wrap;align-items:center;gap:10px';
     var message = document.createElement('span');
-    message.style.flex = '1 1 220px';
     message.textContent = T(
       'وصلت تغييرات من جهاز آخر. اضغط تحديث لما تكون جاهز عشان تظهر من غير ما الصفحة تقطع عليك فجأة.',
       'Updates arrived from another device. Refresh when you are ready; KashKool will not interrupt your current page.',
     );
-    box.appendChild(message);
-
     var refresh = document.createElement('button');
     refresh.type = 'button';
     refresh.className = 'add';
     refresh.textContent = T('تحديث الآن', 'Refresh now');
     refresh.addEventListener('click', function () {
-      if (document.querySelector('dialog[open]')) {
-        setBanner(
-          T(
-            'اقفل النافذة المفتوحة أولًا، ثم اضغط تحديث لعرض التغييرات.',
-            'Close the open dialog first, then refresh to apply the updates.',
-          ),
-          '',
-        );
-        return;
-      }
+      if (document.querySelector('dialog[open]')) return;
       remoteReloadPending = false;
       location.reload();
     });
+    box.appendChild(message);
     box.appendChild(refresh);
     document.body.appendChild(box);
   }
