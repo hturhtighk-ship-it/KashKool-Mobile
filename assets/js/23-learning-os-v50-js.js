@@ -2259,16 +2259,18 @@
   /* The navigation entry is created after the core script's first language
      pass. Observe the document language so this late-mounted item stays in
      sync with the rest of the interface. */
-  var learningNavLanguageObserver = new MutationObserver(function () {
-    var learningTab = document.querySelector('.navMore__menu [data-view="learning"]');
-    if (learningTab) {
-      learningTab.textContent = '✧ ' + T('منظومة التعلّم', 'Learning OS');
-    }
-  });
-  learningNavLanguageObserver.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ['lang', 'dir'],
-  });
+  if (typeof document !== 'undefined' && typeof MutationObserver === 'function') {
+    var learningNavLanguageObserver = new MutationObserver(function () {
+      var learningTab = document.querySelector('.navMore__menu [data-view="learning"]');
+      if (learningTab) {
+        learningTab.textContent = '✧ ' + T('منظومة التعلّم', 'Learning OS');
+      }
+    });
+    learningNavLanguageObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['lang', 'dir'],
+    });
+  }
   window.addEventListener('online', function () {
     if (selectedPanel === 'sync') renderPage();
   });
