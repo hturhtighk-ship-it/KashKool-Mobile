@@ -883,41 +883,61 @@
       };
     } catch (e) {}
   }
-  function reloadWhenSafe() {
-    if (!remoteReloadPending) return;
-    var active = document.activeElement;
-    var editing = !!(
-      document.querySelector('dialog[open]') ||
-      (active && (/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) || active.isContentEditable))
+  function showRemoteUpdateNotice() {
+    if (!remoteReloadPending || !document.body) return;
+    if (document.getElementById('kashkool-cloud-update-notice')) return;
+
+    /* A cloud snapshot can arrive while the learner is changing sections.
+       Never turn a background sync event into an unexpected full reload.
+       The refreshed shell is applied only after an explicit click. */
+    var box = document.createElement('div');
+    box.id = 'kashkool-cloud-update-notice';
+    box.className = 'notice';
+    box.setAttribute('role', 'status');
+    box.setAttribute('aria-live', 'polite');
+    box.style.position = 'fixed';
+    box.style.insetBlockEnd = '18px';
+    box.style.insetInlineStart = '18px';
+    box.style.zIndex = '9600';
+    box.style.display = 'flex';
+    box.style.alignItems = 'center';
+    box.style.flexWrap = 'wrap';
+    box.style.gap = '10px';
+    box.style.maxWidth = 'min(520px, calc(100vw - 36px))';
+    box.style.boxShadow = '0 12px 28px -18px rgba(10, 14, 24, 0.75)';
+
+    var message = document.createElement('span');
+    message.style.flex = '1 1 220px';
+    message.textContent = T(
+      'وصلت تغييرات من جهاز آخر. اضغط تحديث لما تكون جاهز عشان تظهر من غير ما الصفحة تقطع عليك فجأة.',
+      'Updates arrived from another device. Refresh when you are ready; KashKool will not interrupt your current page.',
     );
-    if (editing) {
-      setBanner(
-        T(
-          'وصل تحديث من جهاز آخر. سيُطبّق بعد إنهاء التعديل أو تحديث الصفحة.',
-          'An update arrived from another device. It will apply after editing finishes or the page is refreshed.',
-        ),
-        '',
-      );
-      return;
-    }
-    remoteReloadPending = false;
-    setTimeout(function () {
+    box.appendChild(message);
+
+    var refresh = document.createElement('button');
+    refresh.type = 'button';
+    refresh.className = 'add';
+    refresh.textContent = T('تحديث الآن', 'Refresh now');
+    refresh.addEventListener('click', function () {
+      if (document.querySelector('dialog[open]')) {
+        setBanner(
+          T(
+            'اقفل النافذة المفتوحة أولًا، ثم اضغط تحديث لعرض التغييرات.',
+            'Close the open dialog first, then refresh to apply the updates.',
+          ),
+          '',
+        );
+        return;
+      }
+      remoteReloadPending = false;
       location.reload();
-    }, 180);
+    });
+    box.appendChild(refresh);
+    document.body.appendChild(box);
   }
   function requestRemoteReload() {
     remoteReloadPending = true;
-    if (document.querySelector('dialog[open]')) {
-      setBanner(
-        T(
-          'وصل تحديث من جهاز آخر. اقفل النوافذ المفتوحة لحفظه وعرضه.',
-          'An update arrived from another device. Close open dialogs to apply it.',
-        ),
-        '',
-      );
-      return;
-    }
-    reloadWhenSafe();
+    showRemoteUpdateNotice();
   }
   async function bootstrapCloud(uid) {
     if (!firestore) throw new Error('Cloud database is not initialized.');
@@ -1174,9 +1194,15 @@
           }
           try {
             var result = await connectUser(user, {});
-            if (result.accountChanged || result.dataChanged) {
+            if (result.accountChanged) {
+              /* A different signed-in account must load its own state. */
               location.reload();
               return;
+            }
+            if (result.dataChanged) {
+              /* The existing account received newer cloud data. Let the
+                 learner choose when to refresh instead of interrupting them. */
+              requestRemoteReload();
             }
           } catch (err) {
             setBanner(authError(err, 'تحميل بيانات الحساب'), 'error');
@@ -1640,12 +1666,12 @@
       if (e.key === 'Enter') login();
     });
   document.addEventListener('focusout', function () {
-    setTimeout(reloadWhenSafe, 50);
+    setTimeout(showRemoteUpdateNotice, 50);
   });
   document.addEventListener(
     'close',
     function () {
-      setTimeout(reloadWhenSafe, 50);
+      setTimeout(showRemoteUpdateNotice, 50);
     },
     true,
   );
@@ -1656,7 +1682,7 @@
       persistLocalVersions();
       return;
     }
-    reloadWhenSafe();
+    showRemoteUpdateNotice();
     if (currentUser && syncReady) pullRemoteState().catch(function () {});
   });
   /* The same guarantee for a closed tab, a locked phone or a navigated
