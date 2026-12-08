@@ -167,6 +167,24 @@ async function main() {
     await page.evaluate(() => window.KashKoolCore.goTo('settings'));
     await page.locator('#view-settings').waitFor({ state: 'visible', timeout: 10000 });
 
+    // The account chip must open the account manager. This guards the
+    // cloud API name used by the click handler and the local fallback dialog.
+    await page.locator('#accountBtn').click();
+    await page.locator('#dlgAccounts[open]').waitFor({ state: 'visible', timeout: 10000 });
+    const accountDialogState = await page.locator('#dlgAccounts').evaluate(dialog => ({
+      open: dialog.open,
+      modal: dialog.matches(':modal'),
+      heading: document.getElementById('accountsTitle')?.textContent.trim() || ''
+    }));
+    assert.equal(accountDialogState.open, true,
+      'Clicking the account chip must open the account dialog');
+    assert.equal(accountDialogState.modal, true,
+      'The account dialog must open as a modal dialog');
+    assert.ok(accountDialogState.heading.length > 0,
+      'The account dialog must show its heading');
+    await page.locator('#dlgAccounts .dlgClose').click();
+    await page.locator('#dlgAccounts[open]').waitFor({ state: 'hidden', timeout: 10000 });
+
     // Opening the Store is an in-app view change, not a full-screen reload.
     let documentNavigations = 0;
     page.on('framenavigated', frame => {
