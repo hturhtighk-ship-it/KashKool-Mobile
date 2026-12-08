@@ -49,6 +49,22 @@ function startServer() {
 }
 
 async function main() {
+  // Background Firestore updates must never reload the app without consent.
+  const cloudAccountsSource = fs.readFileSync(
+    path.join(ROOT, 'assets/js/18-cloud-accounts-v1.js'),
+    'utf8',
+  );
+  const remoteReloadPolicy = cloudAccountsSource.match(
+    /function showRemoteUpdateNotice\(\) \{([\s\S]*?)\n  \}\n  function requestRemoteReload/,
+  );
+  assert.ok(remoteReloadPolicy, 'Cloud sync must expose a user-controlled update notice');
+  assert.match(remoteReloadPolicy[1], /refresh\.addEventListener\('click'/,
+    'The cloud update notice must wait for an explicit refresh click');
+  assert.match(remoteReloadPolicy[1], /location\.reload\(\)/,
+    'The explicit refresh button must still apply incoming cloud updates');
+  assert.doesNotMatch(remoteReloadPolicy[1], /setTimeout\s*\([^)]*location\.reload/,
+    'The update notice must not schedule an automatic reload');
+
   assert.ok(fs.existsSync(path.join(ROOT, 'index.html')), 'Run npm run web:build before UI smoke tests');
   const { server, url } = await startServer();
   let browser;
