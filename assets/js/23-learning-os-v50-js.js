@@ -2221,12 +2221,21 @@
       btn.tabIndex = -1;
       btn.dataset.view = 'learning';
       btn.setAttribute('aria-selected', 'false');
-      btn.textContent = '✧ ' + T('Learning OS', 'Learning OS');
-      var settings = nav.querySelector('[data-view="settings"]');
-      /* The settings tab may live inside a nested group, so it is not always
-         a direct child of the menu. Only a real child can be an anchor. */
-      if (settings && settings.parentNode === nav) nav.insertBefore(btn, settings);
-      else nav.appendChild(btn);
+      btn.textContent = '✧ ' + T('منظومة التعلّم', 'Learning OS');
+
+      /* Keep the dynamically-created Learning OS entry inside the Planner
+         group. Appending it to the menu root made the navigation hierarchy
+         inconsistent with every other section. */
+      var plannerLabel = nav.querySelector('[data-nav-group="planner"]');
+      var plannerGroup = plannerLabel && plannerLabel.closest('.navGroup');
+      var trackItem = plannerGroup && plannerGroup.querySelector('[data-view="track"]');
+      if (plannerGroup && trackItem) {
+        trackItem.insertAdjacentElement('afterend', btn);
+      } else if (plannerGroup) {
+        plannerGroup.appendChild(btn);
+      } else {
+        nav.appendChild(btn);
+      }
     }
     var view = $('view-learning');
     if (view && !view.hasAttribute('data-los-ready')) view.setAttribute('data-los-ready', 'true');
