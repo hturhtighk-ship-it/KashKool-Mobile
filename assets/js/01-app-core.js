@@ -703,6 +703,8 @@
     document.querySelector('[data-view="notes"]').textContent = tr('notes');
     var trkTab = document.querySelector('[data-view="track"]');
     if (trkTab) trkTab.textContent = lang === 'en' ? 'Track' : 'المسار';
+    var learningTab = document.querySelector('[data-view="learning"]');
+    if (learningTab) learningTab.textContent = '✧ ' + (lang === 'en' ? 'Learning OS' : 'منظومة التعلّم');
     try {
       if (activeView === 'track') renderTrack();
     } catch (e) {}
