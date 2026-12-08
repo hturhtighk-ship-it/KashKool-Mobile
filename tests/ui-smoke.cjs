@@ -140,7 +140,7 @@ async function main() {
       document.documentElement.lang === 'en' &&
       document.querySelector('#moreNavMenu [data-view="learning"]')?.textContent.trim() === '✧ Learning OS'
     );
-    assert.equal(document.documentElement.dir, 'ltr',
+    assert.equal(await page.evaluate(() => document.documentElement.dir), 'ltr',
       'Switching to English must set the document direction to LTR');
     assert.equal(
       (await page.locator('#moreNavMenu [data-view="learning"]').textContent()).trim(),
@@ -152,7 +152,7 @@ async function main() {
       document.documentElement.lang === 'ar' &&
       document.querySelector('#moreNavMenu [data-view="learning"]')?.textContent.trim() === '✧ منظومة التعلّم'
     );
-    assert.equal(document.documentElement.dir, 'rtl',
+    assert.equal(await page.evaluate(() => document.documentElement.dir), 'rtl',
       'Switching to Arabic must set the document direction to RTL');
     assert.equal(
       (await page.locator('#moreNavMenu [data-view="learning"]').textContent()).trim(),
