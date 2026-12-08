@@ -93,6 +93,80 @@ async function main() {
       await page.locator('#view-' + view).waitFor({ state: 'visible', timeout: 10000 });
     }
 
+    // Every application view must have one navigation entry. The More menu
+    // keeps its entries inside named groups; no duplicate or orphaned links.
+    const navigationStructure = await page.evaluate(() => {
+      const menu = document.getElementById('moreNavMenu');
+      const views = Array.from(document.querySelectorAll('#kashkool-main .view'))
+        .map(section => section.id.replace(/^view-/, ''));
+      const navItems = Array.from(document.querySelectorAll('nav.tabs .tab[data-view]'));
+      const navViews = navItems.map(item => item.dataset.view);
+      const counts = navViews.reduce((result, view) => {
+        result[view] = (result[view] || 0) + 1;
+        return result;
+      }, {});
+      const learningItem = menu && menu.querySelector('[data-view="learning"]');
+      const directItems = menu
+        ? Array.from(menu.children).filter(child => child.matches('.tab[data-view]'))
+        : [];
+      return {
+        views,
+        navViews,
+        missingViews: views.filter(view => !counts[view]),
+        duplicateViews: Object.keys(counts).filter(view => counts[view] !== 1),
+        directMenuItems: directItems.length,
+        learningGroup: learningItem && learningItem.closest('.navGroup')
+          ? learningItem.closest('.navGroup').querySelector('.navGroup__label')?.dataset.navGroup || ''
+          : '',
+        mindCount: counts.mind || 0,
+        learningText: learningItem ? learningItem.textContent.trim() : ''
+      };
+    });
+    assert.deepEqual(navigationStructure.missingViews, [],
+      'Every main view must be reachable from navigation');
+    assert.deepEqual(navigationStructure.duplicateViews, [],
+      'A view must not appear more than once in navigation');
+    assert.equal(navigationStructure.directMenuItems, 0,
+      'More menu items must remain inside a named navigation group');
+    assert.equal(navigationStructure.learningGroup, 'planner',
+      'Learning OS belongs in the Planner navigation group');
+    assert.equal(navigationStructure.mindCount, 1,
+      'Mind must not be duplicated in the More menu');
+    assert.equal(navigationStructure.learningText, '✧ منظومة التعلّم',
+      'Learning OS must start with its Arabic label');
+
+    await page.locator('#langBtn').click();
+    await page.waitForFunction(() =>
+      document.documentElement.lang === 'en' &&
+      document.querySelector('#moreNavMenu [data-view="learning"]')?.textContent.trim() === '✧ Learning OS'
+    );
+    assert.equal(await page.evaluate(() => document.documentElement.dir), 'ltr',
+      'Switching to English must set the document direction to LTR');
+    assert.equal(
+      (await page.locator('#moreNavMenu [data-view="learning"]').textContent()).trim(),
+      '✧ Learning OS',
+      'Learning OS navigation label must follow the English interface'
+    );
+    await page.locator('#langBtn').click();
+    await page.waitForFunction(() =>
+      document.documentElement.lang === 'ar' &&
+      document.querySelector('#moreNavMenu [data-view="learning"]')?.textContent.trim() === '✧ منظومة التعلّم'
+    );
+    assert.equal(await page.evaluate(() => document.documentElement.dir), 'rtl',
+      'Switching to Arabic must set the document direction to RTL');
+    assert.equal(
+      (await page.locator('#moreNavMenu [data-view="learning"]').textContent()).trim(),
+      '✧ منظومة التعلّم',
+      'Learning OS navigation label must follow the Arabic interface'
+    );
+
+    await page.locator('#moreNavBtn').click();
+    await page.locator('#moreNavMenu [data-view="learning"]').click();
+    await page.locator('#view-learning').waitFor({ state: 'visible', timeout: 10000 });
+    await page.locator('#view-learning .los-shell').waitFor({ state: 'attached', timeout: 10000 });
+    await page.evaluate(() => window.KashKoolCore.goTo('settings'));
+    await page.locator('#view-settings').waitFor({ state: 'visible', timeout: 10000 });
+
     // Opening the Store is an in-app view change, not a full-screen reload.
     let documentNavigations = 0;
     page.on('framenavigated', frame => {
