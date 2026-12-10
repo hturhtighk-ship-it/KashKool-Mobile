@@ -608,3 +608,12 @@ dialog {
     min-width: 0;
   }
 }
+
+
+/* The pointer halo is decorative and should not create a scrollable canvas
+   on touch devices or compact laptop workspaces. */
+@media (max-width: 1100px), (hover: none), (pointer: coarse) {
+  .kk8-cursorGlow {
+    display: none !important;
+  }
+}
