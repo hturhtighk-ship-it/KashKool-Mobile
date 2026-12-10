@@ -118,11 +118,11 @@
   }
 
   function parseYmd(value) {
-    if (!value) return null;
-    var parts = String(value).split('-');
-    if (parts.length !== 3) return null;
-    var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-    return isNaN(d.getTime()) ? null : d;
+    var match = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(value || '');
+    if (!match) return null;
+    var date = new Date(+match[1], +match[2] - 1, +match[3]);
+    return date.getFullYear() === +match[1] && date.getMonth() === +match[2] - 1 &&
+      date.getDate() === +match[3] ? date : null;
   }
 
   function dayIndex(date) {
@@ -813,7 +813,11 @@
   function answer(question, context) {
     context = context || {};
     var language = context.language === 'en' ? 'en' : 'ar';
-    var q = String(question || '').trim().toLowerCase();
+    var q = Brain && typeof Brain.normalize === 'function'
+      ? Brain.normalize(question || '')
+      : String(question || '').trim().toLowerCase();
+    var now = context.now instanceof Date ? context.now : new Date(context.now || Date.now());
+    if (isNaN(now.getTime())) now = new Date();
     var plan = context.plan || null;
     var week = context.week || null;
     var pace = context.pace || null;
@@ -962,7 +966,7 @@
       var late = (context.tasks || []).filter(function (task) {
         if (task.type !== 'homework' || !task.date) return false;
         var due = parseYmd(task.date);
-        return due && dayDistance(new Date(), due) < 0;
+        return due && dayDistance(now, due) < 0;
       });
       if (!late.length) {
         return build(
