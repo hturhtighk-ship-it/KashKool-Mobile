@@ -368,6 +368,108 @@ async function main() {
     }));
     assert.ok(mobile.documentWidth <= mobile.width + 32,
       'Mobile dashboard should not create substantial horizontal overflow');
+
+    // V89 responsive matrix: visit every app view at desktop, laptop, tablet,
+    // common phone, and narrow phone widths. This catches layout regressions
+    // that a dashboard-only viewport assertion would miss.
+    const responsiveViews = await page.locator('#kashkool-main > .view').evaluateAll(nodes =>
+      nodes.map(node => node.id.replace(/^view-/, ''))
+    );
+    const responsiveProfiles = [
+      { name: 'desktop', width: 1440, height: 960 },
+      { name: 'laptop', width: 1024, height: 768 },
+      { name: 'tablet', width: 768, height: 1024 },
+      { name: 'phone', width: 390, height: 844 },
+      { name: 'small-phone', width: 320, height: 740 },
+    ];
+    const responsiveResults = [];
+    for (const profile of responsiveProfiles) {
+      await page.setViewportSize({ width: profile.width, height: profile.height });
+      for (const viewName of responsiveViews) {
+        await page.evaluate(name => window.KashKoolCore.goTo(name), viewName);
+        await page.locator('#view-' + viewName).waitFor({ state: 'visible', timeout: 10000 });
+        // Let the app's intentional page-transition animation settle before
+        // measuring the layout; intermediate transforms are not final geometry.
+        await page.waitForTimeout(450);
+        const layout = await page.evaluate(() => {
+          const active = Array.from(document.querySelectorAll('#kashkool-main > .view'))
+            .find(node => !node.hidden);
+          const nav = document.querySelector('nav.tabs');
+          const brand = document.querySelector('.brand');
+          const actions = document.querySelector('.mastActions');
+          const rect = node => {
+            if (!node) return null;
+            const box = node.getBoundingClientRect();
+            return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height };
+          };
+          const brandBox = rect(brand);
+          const actionsBox = rect(actions);
+          const headerOverlap = !!(brandBox && actionsBox &&
+            brandBox.left < actionsBox.right && brandBox.right > actionsBox.left &&
+            brandBox.top < actionsBox.bottom && brandBox.bottom > actionsBox.top);
+          return {
+            width: window.innerWidth,
+            documentWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+            activeView: active ? active.id : '',
+            viewWidth: active ? active.getBoundingClientRect().width : 0,
+            nav: rect(nav),
+            navPosition: nav ? getComputedStyle(nav).position : '',
+            headerOverlap,
+            mainWidth: document.getElementById('kashkool-main')?.getBoundingClientRect().width || 0,
+            bodyBox: rect(document.body),
+            wrapBox: rect(document.querySelector('.wrap')),
+            overflowNodes: Array.from(document.querySelectorAll('body *')).map(node => {
+              const box = node.getBoundingClientRect();
+              const style = getComputedStyle(node);
+              return {
+                tag: node.tagName.toLowerCase(),
+                id: node.id || '',
+                className: typeof node.className === 'string' ? node.className.slice(0, 90) : '',
+                left: Math.round(box.left),
+                right: Math.round(box.right),
+                width: Math.round(box.width),
+                position: style.position,
+                display: style.display
+              };
+            }).filter(item => item.display !== 'none' &&
+              (item.right > window.innerWidth + 1 || item.left < -1) &&
+              item.width > 0).sort((a, b) => b.right - a.right).slice(0, 30),
+            htmlScrollWidth: document.documentElement.scrollWidth,
+            bodyScrollWidth: document.body.scrollWidth,
+            htmlClientWidth: document.documentElement.clientWidth,
+            wrapStyle: (() => {
+              const el = document.querySelector('.wrap');
+              const style = el ? getComputedStyle(el) : null;
+              return style ? {
+                width: style.width,
+                maxWidth: style.maxWidth,
+                boxSizing: style.boxSizing,
+                overflowX: style.overflowX,
+                marginLeft: style.marginLeft,
+                paddingLeft: style.paddingLeft,
+                paddingRight: style.paddingRight
+              } : null;
+            })()
+          };
+        });
+        assert.ok(layout.documentWidth <= profile.width + 8,
+          profile.name + '/' + viewName + ' must not cause page-level horizontal overflow (' +
+          layout.documentWidth + 'px on a ' + profile.width + 'px viewport; html=' + layout.htmlScrollWidth + ' body=' + layout.bodyScrollWidth + ' wrap=' + JSON.stringify(layout.wrapStyle) + '; overflow=' + JSON.stringify(layout.overflowNodes) + ')');
+        assert.ok(layout.viewWidth <= profile.width + 8,
+          profile.name + '/' + viewName + ' must stay inside the viewport');
+        assert.equal(layout.headerOverlap, false,
+          profile.name + '/' + viewName + ' must keep the brand and header controls separated');
+        if (profile.width <= 700) {
+          assert.equal(layout.navPosition, 'fixed',
+            profile.name + ' must retain the thumb-friendly bottom navigation');
+          assert.ok(layout.nav && layout.nav.left >= 0 && layout.nav.right <= profile.width + 1 &&
+            layout.nav.bottom <= profile.height + 1,
+            profile.name + ' bottom navigation must stay inside the visible screen');
+        }
+        responsiveResults.push(profile.name + '/' + viewName);
+      }
+    }
+
     assert.deepEqual(badResponses, [], 'All local application assets should load');
     assert.deepEqual(pageErrors, [], 'The UI should not produce uncaught page errors');
 
