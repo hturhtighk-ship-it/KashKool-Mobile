@@ -412,12 +412,30 @@ async function main() {
             nav: rect(nav),
             navPosition: nav ? getComputedStyle(nav).position : '',
             headerOverlap,
-            mainWidth: document.getElementById('kashkool-main')?.getBoundingClientRect().width || 0
+            mainWidth: document.getElementById('kashkool-main')?.getBoundingClientRect().width || 0,
+            bodyBox: rect(document.body),
+            wrapBox: rect(document.querySelector('.wrap')),
+            overflowNodes: Array.from(document.querySelectorAll('body *')).map(node => {
+              const box = node.getBoundingClientRect();
+              const style = getComputedStyle(node);
+              return {
+                tag: node.tagName.toLowerCase(),
+                id: node.id || '',
+                className: typeof node.className === 'string' ? node.className.slice(0, 90) : '',
+                left: Math.round(box.left),
+                right: Math.round(box.right),
+                width: Math.round(box.width),
+                position: style.position,
+                display: style.display
+              };
+            }).filter(item => item.display !== 'none' &&
+              (item.right > window.innerWidth + 1 || item.left < -1) &&
+              item.width > 0).slice(0, 14)
           };
         });
         assert.ok(layout.documentWidth <= profile.width + 8,
           profile.name + '/' + viewName + ' must not cause page-level horizontal overflow (' +
-          layout.documentWidth + 'px on a ' + profile.width + 'px viewport)');
+          layout.documentWidth + 'px on a ' + profile.width + 'px viewport; overflow=' + JSON.stringify(layout.overflowNodes) + ')');
         assert.ok(layout.viewWidth <= profile.width + 8,
           profile.name + '/' + viewName + ' must stay inside the viewport');
         assert.equal(layout.headerOverlap, false,
