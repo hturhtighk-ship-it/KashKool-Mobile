@@ -126,7 +126,9 @@ jobs:
 
   ui-smoke:
     name: Chromium UI smoke tests
-    runs-on: ubuntu-latest
+    # Pin Playwright to the supported Ubuntu LTS image; ubuntu-latest moved to
+    # 26.04, whose package mirror currently lacks several Playwright fonts.
+    runs-on: ubuntu-24.04
     steps:
       - name: Check out the repository
         uses: actions/checkout@v4
