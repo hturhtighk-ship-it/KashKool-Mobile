@@ -55,6 +55,7 @@
 <link rel="stylesheet" href="./assets/css/kashkool-mind-v84.css">
 <link rel="stylesheet" href="./assets/css/kashkool-mind-v85.css">
 <link rel="stylesheet" href="./assets/css/kashkool-brain.css">
+<link rel="stylesheet" href="./assets/css/kashkool-mind-v87.css">
 <link rel="stylesheet" href="./assets/css/kashkool-v81-hardening.css">
 
 
@@ -293,12 +294,53 @@
           <div class="kkMind-stats" id="kkMindStats"></div>
           <nav class="kkMind-shortcuts" aria-label="Mind dashboard shortcuts">
             <span class="kkMind-shortcuts__label" data-ar="انتقال سريع" data-en="JUMP TO">انتقال سريع</span>
+            <a href="#kkMindIntel"><span data-ar="الذكاء" data-en="Insights">الذكاء</span></a>
             <a href="#kkMindPlan"><span data-ar="الخطة" data-en="Plan">الخطة</span></a>
             <a href="#kkMindReadiness"><span data-ar="الامتحانات" data-en="Exams">الامتحانات</span></a>
             <a href="#kkMindLearning"><span data-ar="ذاكرة التعلّم" data-en="Learning">ذاكرة التعلّم</span></a>
             <a href="#kkMindAskInput"><span data-ar="اسأل العقل" data-en="Ask the mind">اسأل العقل</span></a>
             <a href="#kk-brain-card"><span data-ar="عقل الأوامر" data-en="Commands">عقل الأوامر</span></a>
           </nav>
+        </section>
+
+        <section class="kkMind-card kkMind-card--intel" id="kkMindIntel" aria-labelledby="kkMindIntelTitle">
+          <div class="kkMind-intel__head">
+            <div>
+              <span class="kkMind-intel__eyebrow" data-ar="قراءة ذكية لبياناتك" data-en="YOUR STUDY SIGNALS">قراءة ذكية لبياناتك</span>
+              <h4 id="kkMindIntelTitle" data-ar="إيقاع المذاكرة" data-en="Study rhythm">إيقاع المذاكرة</h4>
+              <p class="kkMind-intel__sub" data-ar="مؤشرات إرشادية من جلساتك وواجباتك المسجلة، وليست درجات أو أحكامًا عليك." data-en="Guidance signals from your recorded sessions and homework, not grades or judgments.">مؤشرات إرشادية من جلساتك وواجباتك المسجلة، وليست درجات أو أحكامًا عليك.</p>
+            </div>
+            <span class="kkMind-conf" id="kkMindIntelConfidence">بيانات أولية</span>
+          </div>
+          <div class="kkMind-intel__layout">
+            <div class="kkMind-intel__scoreBox">
+              <div class="kkMind-intel__ring" id="kkMindIntelRing" role="img" aria-label="Study rhythm index">
+                <div class="kkMind-intel__ringInner"><b id="kkMindIntelScore">—</b><span data-ar="مؤشر تقريبي" data-en="GUIDANCE INDEX">مؤشر تقريبي</span></div>
+              </div>
+              <strong id="kkMindIntelStatus">نجمع الإشارات الأولى</strong>
+              <small id="kkMindIntelNote">ابدأ بتسجيل جلسة تركيز؛ لن نخمن نمطًا من غير بيانات.</small>
+            </div>
+            <div class="kkMind-intel__metrics">
+              <div class="kkMind-intel__metric"><span data-ar="متوسط التركيز" data-en="Average focus">متوسط التركيز</span><b id="kkMindIntelFocus">—</b><small data-ar="من تقييمات الجلسات" data-en="From session ratings">من تقييمات الجلسات</small></div>
+              <div class="kkMind-intel__metric"><span data-ar="إيقاع الوقت" data-en="Time pace">إيقاع الوقت</span><b id="kkMindIntelPace">—</b><small data-ar="الفعلي مقارنة بالمخطط" data-en="Actual vs planned">الفعلي مقارنة بالمخطط</small></div>
+              <div class="kkMind-intel__metric"><span data-ar="أيام المذاكرة" data-en="Active days">أيام المذاكرة</span><b id="kkMindIntelConsistency">0/7</b><small data-ar="آخر 7 أيام" data-en="Last 7 days">آخر 7 أيام</small></div>
+              <div class="kkMind-intel__metric"><span data-ar="إكمال الواجبات" data-en="Homework completion">إكمال الواجبات</span><b id="kkMindIntelCompletion">—</b><small data-ar="من الحالات المسجلة" data-en="From recorded status">من الحالات المسجلة</small></div>
+              <div class="kkMind-intel__metric"><span data-ar="جلسات مسجلة" data-en="Recorded sessions">جلسات مسجلة</span><b id="kkMindIntelSessions">0</b><small data-ar="في كل السجل المحلي" data-en="In local history">في كل السجل المحلي</small></div>
+              <div class="kkMind-intel__metric"><span data-ar="وقت مذاكرة" data-en="Study time">وقت مذاكرة</span><b id="kkMindIntelMinutes">0 د</b><small data-ar="مجموع الجلسات" data-en="Across recorded sessions">مجموع الجلسات</small></div>
+            </div>
+          </div>
+          <div class="kkMind-intel__lower">
+            <div class="kkMind-intel__panel">
+              <div class="kkMind-intel__panelHead"><span data-ar="اتجاه التركيز" data-en="Focus trend">اتجاه التركيز</span><span data-ar="آخر التقييمات" data-en="Recent ratings">آخر التقييمات</span></div>
+              <div id="kkMindIntelSpark"></div>
+              <p class="kkMind-intel__trend" id="kkMindIntelTrend">لسه محتاجين جلسات أكتر عشان نعرف الاتجاه بثقة.</p>
+            </div>
+            <div class="kkMind-intel__panel">
+              <div class="kkMind-intel__panelHead"><span data-ar="المواد والمتابعة" data-en="Subjects to follow">المواد والمتابعة</span></div>
+              <div class="kkMind-intel__subjects" id="kkMindIntelSubjects"></div>
+            </div>
+          </div>
+          <div class="kkMind-intel__actions" id="kkMindIntelActions" aria-live="polite"></div>
         </section>
 
         <section class="kkMind-card kkMind-card--hours">
@@ -356,11 +398,18 @@
 
         <section class="kkMind-card kkMind-card--ask">
           <div class="kkMind-card__head"><h4>اسأل العقل</h4></div>
+          <div class="kkMind-promptChips" aria-label="Suggested study questions">
+            <button class="kkMind-promptChip" type="button" data-mind-question="هل مستوايا بيتحسن؟" data-ar="هل مستوايا بيتحسن؟" data-en="Am I improving?">هل مستوايا بيتحسن؟</button>
+            <button class="kkMind-promptChip" type="button" data-mind-question="هل أنا منتظم في المذاكرة؟" data-ar="هل أنا منتظم؟" data-en="Am I consistent?">هل أنا منتظم؟</button>
+            <button class="kkMind-promptChip" type="button" data-mind-question="متوسط تركيزي كام؟" data-ar="متوسط تركيزي كام؟" data-en="What is my focus average?">متوسط تركيزي كام؟</button>
+            <button class="kkMind-promptChip" type="button" data-mind-question="أنا باخد وقت قد إيه في الجلسة؟" data-ar="وقتي في الجلسة قد إيه؟" data-en="How long do my sessions take?">وقتي في الجلسة قد إيه؟</button>
+          </div>
           <div class="kkMind-ask">
-            <input type="text" id="kkMindAskInput" placeholder="معاي كام وقت؟ ولا امتحاني بكرة أعمل إيه؟ ولا أحسن وقت أذاكر فيه؟">
+            <input type="text" id="kkMindAskInput" placeholder="معاي كام وقت؟ ولا امتحاني بكرة أعمل إيه؟ ولا أحسن وقت أذاكر فيه؟" autocomplete="off">
             <button class="primary" type="button" id="kkMindAskBtn">اسأل</button>
           </div>
           <div id="kkMindAnswers"></div>
+          <div class="kkMind-intel__answers" id="kkMindCognitiveAnswers" aria-live="polite"></div>
         </section>
 
         <section class="kkMind-card kkMind-card--commands kkMind-card--command-center" id="kk-brain-card">
@@ -1613,7 +1662,9 @@ service cloud.firestore {
 <script src="./assets/js/41-v78-sync-center.js"></script>
 <script src="./assets/js/42-v78-advisor.js"></script>
 <script src="./assets/js/43-v79-brain.js"></script>
+<script src="./assets/js/45-v86-cognitive-engine.js"></script>
 <script src="./assets/js/44-v80-mind.js"></script>
+<script src="./assets/js/46-v87-mind-experience.js"></script>
 <script src="./assets/js/45-app-update.js"></script>
 <script src="./assets/js/99-notifications.js"></script>
 </body>
