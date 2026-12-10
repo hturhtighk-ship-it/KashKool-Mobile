@@ -568,3 +568,43 @@ dialog {
     transition: none !important;
   }
 }
+
+
+/* A narrow laptop is a real layout tier, not a shrunken desktop. */
+@media (min-width: 701px) and (max-width: 1100px) {
+  .kkMind-view {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .kkMind-view *,
+  .kkMind-view *::before,
+  .kkMind-view *::after {
+    min-width: 0;
+  }
+
+  .kkMind-pageHead {
+    flex-wrap: wrap;
+  }
+
+  .kkMind-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kkMind-section__grid--planning {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kkMind-card--plan {
+    grid-row: auto;
+  }
+
+  .kkMind-intel__layout {
+    grid-template-columns: minmax(120px, 145px) minmax(0, 1fr);
+  }
+
+  .kkMind-hours {
+    min-width: 0;
+  }
+}
