@@ -430,7 +430,23 @@ async function main() {
               };
             }).filter(item => item.display !== 'none' &&
               (item.right > window.innerWidth + 1 || item.left < -1) &&
-              item.width > 0).slice(0, 14)
+              item.width > 0).sort((a, b) => b.right - a.right).slice(0, 30),
+            htmlScrollWidth: document.documentElement.scrollWidth,
+            bodyScrollWidth: document.body.scrollWidth,
+            htmlClientWidth: document.documentElement.clientWidth,
+            wrapStyle: (() => {
+              const el = document.querySelector('.wrap');
+              const style = el ? getComputedStyle(el) : null;
+              return style ? {
+                width: style.width,
+                maxWidth: style.maxWidth,
+                boxSizing: style.boxSizing,
+                overflowX: style.overflowX,
+                marginLeft: style.marginLeft,
+                paddingLeft: style.paddingLeft,
+                paddingRight: style.paddingRight
+              } : null;
+            })()
           };
         });
         assert.ok(layout.documentWidth <= profile.width + 8,
