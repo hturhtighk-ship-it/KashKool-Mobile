@@ -109,6 +109,31 @@ async function main() {
       await page.locator('#view-' + view).waitFor({ state: 'visible', timeout: 10000 });
     }
 
+    // Mind v88 is a complete redesigned room, not only a new analytics tile.
+    await page.evaluate(() => window.KashKoolCore.goTo('mind'));
+    await page.locator('#view-mind .kkMind-pageHead').waitFor({ state: 'visible', timeout: 10000 });
+    const mindSurface = await page.evaluate(() => ({
+      sections: document.querySelectorAll('#view-mind .kkMind-section').length,
+      insights: !!document.querySelector('#view-mind #kkMindIntel'),
+      hourChart: !!document.querySelector('#view-mind #kkMindHours'),
+      plan: !!document.querySelector('#view-mind #kkMindPlan'),
+      attention: !!document.querySelector('#view-mind #kkMindLoad'),
+      exams: !!document.querySelector('#view-mind #kkMindReadiness'),
+      learning: !!document.querySelector('#view-mind #kkMindLearning'),
+      commitments: !!document.querySelector('#view-mind #kkMindPromise'),
+      ask: !!document.querySelector('#view-mind #kkMindAskInput'),
+      commands: !!document.querySelector('#view-mind #kkBrainInput'),
+      advice: !!document.querySelector('#view-mind #kkMindAdvice'),
+      width: window.innerWidth,
+      documentWidth: document.documentElement.scrollWidth
+    }));
+    assert.equal(mindSurface.sections, 4, 'Mind must have four clear, named work areas');
+    for (const part of ['insights', 'hourChart', 'plan', 'attention', 'exams', 'learning', 'commitments', 'ask', 'commands', 'advice']) {
+      assert.equal(mindSurface[part], true, 'Mind v88 must keep the ' + part + ' surface connected');
+    }
+    assert.ok(mindSurface.documentWidth <= mindSurface.width + 24,
+      'The redesigned Mind dashboard must not create desktop horizontal overflow');
+
     // Every application view must have one navigation entry. The More menu
     // keeps its entries inside named groups; no duplicate or orphaned links.
     const navigationStructure = await page.evaluate(() => {
@@ -323,6 +348,17 @@ async function main() {
     await page.locator('#kkTour').waitFor({ state: 'hidden', timeout: 10000 });
 
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => window.KashKoolCore.goTo('mind'));
+    await page.locator('#view-mind').waitFor({ state: 'visible' });
+    const mobileMind = await page.evaluate(() => ({
+      width: window.innerWidth,
+      documentWidth: document.documentElement.scrollWidth,
+      sections: document.querySelectorAll('#view-mind .kkMind-section').length,
+      planVisible: !document.getElementById('kkMindPlan').hidden
+    }));
+    assert.equal(mobileMind.sections, 4, 'All Mind areas must remain present on mobile');
+    assert.ok(mobileMind.documentWidth <= mobileMind.width + 32,
+      'Redesigned Mind must not create substantial mobile horizontal overflow');
     await page.evaluate(() => window.KashKoolCore.goTo('dashboard'));
     await page.locator('#view-dashboard').waitFor({ state: 'visible' });
     const mobile = await page.evaluate(() => ({

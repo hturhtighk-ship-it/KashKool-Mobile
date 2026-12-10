@@ -409,7 +409,9 @@
         : null;
       if (!button) return;
       var input = byId('kkMindAskInput');
-      var question = button.getAttribute('data-mind-question') || (input ? input.value : '');
+      var lang = language();
+      var question = (lang === 'en' ? button.getAttribute('data-en') : button.getAttribute('data-ar')) ||
+        button.getAttribute('data-mind-question') || (input ? input.value : '');
       if (!question || !answerQuestion(question)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -428,6 +430,16 @@
   function init() {
     if (!hasDocument) return;
     bindQuestionBox();
+    function syncPlaceholders() {
+      var lang = language();
+      ['kkMindAskInput', 'kkBrainInput'].forEach(function (id) {
+        var input = byId(id);
+        if (!input) return;
+        var value = input.getAttribute(lang === 'en' ? 'data-en-placeholder' : 'data-ar-placeholder');
+        if (value) input.placeholder = value;
+      });
+    }
+    syncPlaceholders();
     render(collectReport());
 
     var view = byId('view-mind');
@@ -440,9 +452,9 @@
     if (refresh) refresh.addEventListener('click', function () { render(collectReport()); });
     document.addEventListener('kashkool:data-changed', function () { render(collectReport()); });
     document.addEventListener('kashkool:focus-session', function () { render(collectReport()); });
-    document.addEventListener('kashkool:lang', function () { render(collectReport()); });
+    document.addEventListener('kashkool:lang', function () { syncPlaceholders(); render(collectReport()); });
     if (typeof MutationObserver === 'function') {
-      new MutationObserver(function () { render(collectReport()); })
+      new MutationObserver(function () { syncPlaceholders(); render(collectReport()); })
         .observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
     }
   }
