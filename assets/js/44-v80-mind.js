@@ -118,16 +118,12 @@
   }
 
   function parseYmd(value) {
-    if (!value) return null;
-    var parts = String(value).split('-');
-    if (parts.length !== 3) return null;
-    var year = Number(parts[0]);
-    var month = Number(parts[1]);
-    var day = Number(parts[2]);
-    if (!isFinite(year) || !isFinite(month) || !isFinite(day) || month < 1 || month > 12 || day < 1 || day > 31) return null;
-    var d = new Date(year, month - 1, day);
-    if (isNaN(d.getTime()) || d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day) return null;
-    return d;
+    var match = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String(value || ''));
+    if (!match) return null;
+    var year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
+    var date = new Date(year, month - 1, day);
+    return month >= 1 && month <= 12 && day >= 1 && date.getFullYear() === year &&
+      date.getMonth() === month - 1 && date.getDate() === day ? date : null;
   }
 
   function dayIndex(date) {
