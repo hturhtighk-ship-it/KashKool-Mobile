@@ -716,8 +716,11 @@
   .kkMind-intel__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kkMind-intel__lower,
   .kkMind-intel__actions { grid-template-columns: minmax(0, 1fr); }
-  .kkMind-hours { grid-template-columns: repeat(12, minmax(0, 1fr)); height: 91px; }
-  .kkMind-hour:nth-child(n+13) { display: none; }
+  .kkMind-hours {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    height: 146px;
+  }
   .kkMind-plan .kk-advisor-block { grid-template-columns: 76px minmax(0, 1fr); gap: 7px; padding: 8px; }
   .kkMind-plan .kk-advisor-block__time { font-size: .6rem; }
   .kkMind-actions button { flex: 1 1 auto; }
