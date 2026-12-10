@@ -75,10 +75,28 @@ test('a dated "add" sentence with a prep word is an appointment, not a checklist
 test('questions are routed to the right answer', () => {
   assert.equal(parse('ايه أهم حاجة دلوقتي؟').intent, 'priority');
   assert.equal(parse('وقتي فاضي امتى؟').intent, 'free-time');
+  assert.equal(parse('عندي كام وقت فاضي؟').intent, 'free-time');
   assert.equal(parse('الأسبوع زحمة؟').intent, 'forecast');
   assert.equal(parse('خطة النهارده').intent, 'plan-day');
   assert.equal(parse('بلا بلا بلا').intent, 'unknown');
   assert.equal(parse('').intent, 'unknown');
+});
+
+test('having an exam is not the same as asking the brain to create one', () => {
+  const existing = parse('عندي امتحان فيزياء الخميس');
+  assert.equal(existing.intent, 'unknown');
+  assert.equal(existing.date, '2026-03-12');
+  const answer = Brain.ask('عندي امتحان فيزياء الخميس', { data: emptyData(), now: NOW });
+  assert.equal(answer.proposal, null);
+  assert.equal(parse('ضيف امتحان فيزياء الخميس').intent, 'add-exam');
+  assert.equal(parse('عندي حصة من 4 ل 6 يوم الأحد').intent, 'add-appointment');
+});
+
+test('invalid ISO dates are not silently rolled into a different calendar day', () => {
+  const command = parse('ضيف واجب رياضيات 2026-02-31');
+  assert.equal(command.intent, 'add-homework');
+  assert.equal(command.date, '');
+  assert.deepEqual(command.missing, ['date']);
 });
 
 test('a task with no date says what is missing instead of guessing', () => {
