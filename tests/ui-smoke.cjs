@@ -388,6 +388,9 @@ async function main() {
       for (const viewName of responsiveViews) {
         await page.evaluate(name => window.KashKoolCore.goTo(name), viewName);
         await page.locator('#view-' + viewName).waitFor({ state: 'visible', timeout: 10000 });
+        // Let the app's intentional page-transition animation settle before
+        // measuring the layout; intermediate transforms are not final geometry.
+        await page.waitForTimeout(450);
         const layout = await page.evaluate(() => {
           const active = Array.from(document.querySelectorAll('#kashkool-main > .view'))
             .find(node => !node.hidden);
@@ -451,7 +454,7 @@ async function main() {
         });
         assert.ok(layout.documentWidth <= profile.width + 8,
           profile.name + '/' + viewName + ' must not cause page-level horizontal overflow (' +
-          layout.documentWidth + 'px on a ' + profile.width + 'px viewport; overflow=' + JSON.stringify(layout.overflowNodes) + ')');
+          layout.documentWidth + 'px on a ' + profile.width + 'px viewport; html=' + layout.htmlScrollWidth + ' body=' + layout.bodyScrollWidth + ' wrap=' + JSON.stringify(layout.wrapStyle) + '; overflow=' + JSON.stringify(layout.overflowNodes) + ')');
         assert.ok(layout.viewWidth <= profile.width + 8,
           profile.name + '/' + viewName + ' must stay inside the viewport');
         assert.equal(layout.headerOverlap, false,
