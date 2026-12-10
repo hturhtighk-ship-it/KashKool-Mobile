@@ -25,7 +25,7 @@ const SHELL_FILES = [
   './assets/css/kashkool-mind-v84.css',
   './assets/css/kashkool-mind-v85.css',
   './assets/css/kashkool-brain.css',
-  './assets/css/kashkool-mind-v87.css',
+  './assets/css/kashkool-mind-v88.css',
   './assets/css/kashkool-v81-hardening.css',
   './assets/js/00-bootstrap.js',
   './assets/js/00-v1-backup-validation.js',
