@@ -118,12 +118,11 @@
   }
 
   function parseYmd(value) {
-    var match = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String(value || ''));
+    var match = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(value || '');
     if (!match) return null;
-    var year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
-    var date = new Date(year, month - 1, day);
-    return month >= 1 && month <= 12 && day >= 1 && date.getFullYear() === year &&
-      date.getMonth() === month - 1 && date.getDate() === day ? date : null;
+    var date = new Date(+match[1], +match[2] - 1, +match[3]);
+    return date.getFullYear() === +match[1] && date.getMonth() === +match[2] - 1 &&
+      date.getDate() === +match[3] ? date : null;
   }
 
   function dayIndex(date) {
@@ -814,8 +813,9 @@
   function answer(question, context) {
     context = context || {};
     var language = context.language === 'en' ? 'en' : 'ar';
-    var rawQuestion = String(question || '').trim();
-    var q = Brain && typeof Brain.normalize === 'function' ? Brain.normalize(rawQuestion) : rawQuestion.toLowerCase();
+    var q = Brain && typeof Brain.normalize === 'function'
+      ? Brain.normalize(question || '')
+      : String(question || '').trim().toLowerCase();
     var now = context.now instanceof Date ? context.now : new Date(context.now || Date.now());
     if (isNaN(now.getTime())) now = new Date();
     var plan = context.plan || null;
