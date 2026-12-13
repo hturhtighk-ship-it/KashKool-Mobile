@@ -1,0 +1,1451 @@
+/* KashKool Mind v89 — "the study deck".
+   ---------------------------------------------------------------------------
+   A modern reading room for the assistant: one calm surface, a clear scale,
+   and a room that behaves on every width.
+
+   This layer also repairs the layout. The v82 layer still owned the room
+   through named grid areas, and every card carried a `grid-area` from it.
+   When v88 split the room into sections, those names stayed behind and the
+   browser kept honouring them: the grid grew four tracks instead of two and
+   two cards were painted on top of each other. The first rule below gives
+   every card its place back, and the rest is the new look.               */
+
+.kkMind-view {
+  /* colour — theme aware, so every store theme keeps its own identity */
+  --m-accent: var(--kk-signature, var(--mark, #d3a544));
+  --m-paper: var(--paper, #141821);
+  --m-ink: var(--ink, #ede7d8);
+  --m-muted: var(--ink-soft, #a9a595);
+  --m-faint: var(--ink-faint, #8a8574);
+  --m-danger: var(--danger, #d9534f);
+  --m-ok: var(--ok, #3fa77a);
+
+  /* surface — a whisper of ink over the paper keeps light and dark in step */
+  --m-surface: color-mix(in srgb, var(--m-ink) 3.5%, var(--m-paper));
+  --m-surface-2: color-mix(in srgb, var(--m-ink) 7%, var(--m-paper));
+  --m-line: color-mix(in srgb, var(--m-ink) 13%, transparent);
+  --m-line-soft: color-mix(in srgb, var(--m-ink) 8%, transparent);
+  --m-glow: color-mix(in srgb, var(--m-accent) 16%, transparent);
+
+  /* shape */
+  --m-radius: 20px;
+  --m-radius-sm: 13px;
+  --m-radius-xs: 10px;
+
+  /* type — nothing below 11px, so the room reads without squinting */
+  --m-fs-eyebrow: .7rem;
+  --m-fs-micro: .73rem;
+  --m-fs-small: .79rem;
+  --m-fs-body: .85rem;
+  --m-fs-lead: .95rem;
+  --m-fs-title: 1.04rem;
+  --m-fs-lead-title: 1.2rem;
+
+  --m-shadow: 0 1px 2px color-mix(in srgb, var(--m-ink) 6%, transparent),
+    0 12px 30px -12px color-mix(in srgb, var(--m-ink) 16%, transparent);
+  --m-shadow-lift: 0 2px 4px color-mix(in srgb, var(--m-ink) 8%, transparent),
+    0 22px 48px -18px color-mix(in srgb, var(--m-ink) 26%, transparent);
+
+  max-width: 1400px;
+  margin-inline: auto;
+  padding-block-end: 56px;
+}
+
+/* ---------------------------------------------------------------------
+   1. THE REPAIR
+   The v82 layer gave every card a named grid area. Those names survived
+   the v88 rewrite and kept two cards in the same cell. Give them back
+   an ordinary flow position.
+   --------------------------------------------------------------------- */
+.kkMind-view .kkMind-room,
+.kkMind-view .kkMind-section,
+.kkMind-view .kkMind-section__grid {
+  grid-template-areas: none;
+  grid-auto-rows: auto;
+}
+.kkMind-view .kkMind-card {
+  grid-area: auto;
+  grid-column: auto;
+  grid-row: auto;
+}
+.kkMind-view .kkMind-hero,
+.kkMind-view .kkMind-section__grid > .kkMind-card--advice {
+  grid-column: 1 / -1;
+}
+
+/* ---------------------------------------------------------------------
+   2. THE HEAD
+   --------------------------------------------------------------------- */
+.kkMind-view .kkMind-pageHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 6px 0 26px;
+  padding: 0 2px 20px;
+  border-bottom: 1px solid var(--m-line);
+}
+.kkMind-view .kkMind-pageHead__copy {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+/* the id keeps this ahead of the older `#view-mind` rules */
+#view-mind .kkMind-kicker,
+.kkMind-view .kkMind-card__eyebrow,
+.kkMind-view .kkMind-intel__eyebrow,
+.kkMind-view .kkMind-hero__eyebrow {
+  color: var(--m-accent);
+  font-size: var(--m-fs-eyebrow);
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.kkMind-view .kkMind-pageHead h3 {
+  margin: 0;
+  color: var(--m-ink);
+  font-size: clamp(1.6rem, 3vw, 2.35rem);
+  font-weight: 800;
+  letter-spacing: -.035em;
+  line-height: 1.08;
+}
+.kkMind-view .kkMind-pageHead p {
+  max-width: 68ch;
+  margin: 0;
+  color: var(--m-muted);
+  font-size: var(--m-fs-body);
+  line-height: 1.75;
+}
+.kkMind-view .kkMind-pageHead__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.kkMind-view .kkMind-localBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 7px 13px;
+  border: 1px solid var(--m-line);
+  border-radius: 999px;
+  color: var(--m-muted);
+  background: var(--m-surface);
+  font-size: var(--m-fs-micro);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.kkMind-view .kkMind-localBadge i {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--m-ok);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--m-ok) 15%, transparent);
+}
+.kkMind-view .kkMind-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding-inline: 15px;
+  border-radius: 12px;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+.kkMind-view .kkMind-refresh > span:first-child {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+/* ---------------------------------------------------------------------
+   3. THE HERO — the live command deck
+   --------------------------------------------------------------------- */
+.kkMind-view .kkMind-room {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  margin: 0 0 20px;
+}
+.kkMind-view .kkMind-room > * { min-width: 0; }
+
+.kkMind-view .kkMind-hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(300px, .95fr);
+  gap: 26px 30px;
+  overflow: hidden;
+  padding: clamp(20px, 2.6vw, 30px);
+  border: 1px solid color-mix(in srgb, var(--m-accent) 26%, var(--m-line));
+  border-radius: var(--m-radius);
+  background:
+    radial-gradient(120% 120% at 100% 0%, color-mix(in srgb, var(--m-accent) 14%, transparent), transparent 52%),
+    radial-gradient(90% 90% at 0% 100%, color-mix(in srgb, var(--m-accent) 7%, transparent), transparent 46%),
+    var(--m-paper);
+  box-shadow: var(--m-shadow);
+}
+.kkMind-view .kkMind-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-inline-end: -140px;
+  inset-block-start: -150px;
+  width: 300px;
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in srgb, var(--m-accent) 16%, transparent);
+  border-radius: 50%;
+  box-shadow: 0 0 0 28px color-mix(in srgb, var(--m-accent) 4%, transparent),
+    0 0 0 62px color-mix(in srgb, var(--m-accent) 3%, transparent);
+  pointer-events: none;
+}
+.kkMind-view .kkMind-hero__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.kkMind-view .kkMind-hero__copy b {
+  color: var(--m-ink);
+  font-size: clamp(1.22rem, 2.2vw, 1.7rem);
+  font-weight: 800;
+  line-height: 1.32;
+  letter-spacing: -.02em;
+  overflow-wrap: anywhere;
+}
+.kkMind-view .kkMind-hero__copy > span:not(.kkMind-hero__eyebrow):not(.kkMind-hero__signal) {
+  color: var(--m-muted);
+  font-size: var(--m-fs-body);
+  line-height: 1.8;
+  max-width: 52ch;
+}
+.kkMind-view .kkMind-hero__signal {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: 2px;
+  padding: 7px 12px;
+  border: 1px solid color-mix(in srgb, var(--m-accent) 24%, var(--m-line));
+  border-radius: 999px;
+  color: var(--m-accent);
+  background: color-mix(in srgb, var(--m-accent) 8%, transparent);
+  font-size: var(--m-fs-micro);
+  font-weight: 700;
+}
+
+/* the four numbers */
+.kkMind-view .kkMind-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-content: center;
+}
+.kkMind-view .kkMind-stats .kk-sync-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 72px;
+  padding: 12px 14px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius-sm);
+  background: var(--m-surface);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--m-ink) 7%, transparent);
+}
+.kkMind-view .kkMind-stats .kk-sync-cell b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--m-ink);
+  font-size: 1.02rem;
+  font-weight: 800;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.kkMind-view .kkMind-stats .kk-sync-cell b::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--m-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--m-accent) 16%, transparent);
+}
+.kkMind-view .kkMind-stats .kk-sync-cell span {
+  color: var(--m-faint);
+  font-size: var(--m-fs-micro);
+  line-height: 1.5;
+}
+
+/* the jump rail */
+.kkMind-view .kkMind-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  grid-column: 1 / -1;
+  padding-block-start: 16px;
+  border-top: 1px solid var(--m-line);
+}
+.kkMind-view .kkMind-shortcuts__label {
+  margin-inline-end: 4px;
+  color: var(--m-faint);
+  font-size: var(--m-fs-eyebrow);
+  font-weight: 800;
+  letter-spacing: .1em;
+}
+.kkMind-view .kkMind-shortcuts a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 6px 13px;
+  border: 1px solid var(--m-line);
+  border-radius: 999px;
+  color: var(--m-muted);
+  background: var(--m-surface);
+  font-size: var(--m-fs-micro);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color .18s ease, border-color .18s ease, background-color .18s ease, transform .18s ease;
+}
+.kkMind-view .kkMind-shortcuts a:hover {
+  color: var(--m-accent);
+  border-color: color-mix(in srgb, var(--m-accent) 55%, var(--m-line));
+  background: color-mix(in srgb, var(--m-accent) 9%, var(--m-paper));
+  transform: translateY(-1px);
+}
+
+/* ---------------------------------------------------------------------
+   4. THE SECTIONS
+   --------------------------------------------------------------------- */
+.kkMind-view .kkMind-section {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.kkMind-view .kkMind-section__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 2px 14px;
+  border-bottom: 1px solid var(--m-line);
+}
+.kkMind-view .kkMind-section__head > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.kkMind-view .kkMind-section__index {
+  display: grid;
+  place-items: center;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border: 1px solid color-mix(in srgb, var(--m-accent) 30%, var(--m-line));
+  border-radius: 12px;
+  color: var(--m-accent);
+  background: color-mix(in srgb, var(--m-accent) 8%, var(--m-paper));
+  font-size: var(--m-fs-small);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .02em;
+}
+.kkMind-view .kkMind-section__head h4 {
+  margin: 0;
+  color: var(--m-ink);
+  font-size: var(--m-fs-lead-title);
+  font-weight: 800;
+  letter-spacing: -.015em;
+  line-height: 1.25;
+}
+.kkMind-view .kkMind-section__head p {
+  margin: 0;
+  color: var(--m-faint);
+  font-size: var(--m-fs-small);
+  line-height: 1.6;
+}
+.kkMind-view .kkMind-section__grid {
+  display: grid;
+  align-items: stretch;
+  gap: 16px;
+  min-width: 0;
+}
+.kkMind-view .kkMind-section__grid > * { min-width: 0; }
+.kkMind-view .kkMind-section__grid--overview { grid-template-columns: minmax(0, 1.45fr) minmax(280px, .8fr); }
+.kkMind-view .kkMind-section__grid--planning { grid-template-columns: minmax(0, 1.4fr) minmax(270px, .8fr); }
+.kkMind-view .kkMind-section__grid--memory { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kkMind-view .kkMind-section__grid--assistant { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kkMind-view .kkMind-section__grid--assistant > .kkMind-card--advice { grid-column: 1 / -1; }
+
+/* ---------------------------------------------------------------------
+   5. THE CARDS
+   --------------------------------------------------------------------- */
+.kkMind-view .kkMind-card {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius);
+  color: var(--m-ink);
+  background: var(--m-paper);
+  box-shadow: var(--m-shadow);
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+/* the browser shrinks every <small> on its own — in this room the size is
+   chosen by the room, never by the user agent */
+.kkMind-view small { font-size: inherit; }
+.kkMind-view .kkMind-card:hover {
+  border-color: color-mix(in srgb, var(--m-accent) 34%, var(--m-line));
+  box-shadow: var(--m-shadow-lift);
+  transform: translateY(-2px);
+}
+.kkMind-view .kkMind-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.kkMind-view .kkMind-card__head > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.kkMind-view .kkMind-card__head h4 {
+  margin: 0;
+  color: var(--m-ink);
+  font-size: var(--m-fs-title);
+  font-weight: 800;
+  letter-spacing: -.015em;
+  line-height: 1.25;
+}
+.kkMind-view .kkMind-card__note {
+  margin: 0;
+  color: var(--m-faint);
+  font-size: var(--m-fs-small);
+  line-height: 1.7;
+}
+.kkMind-view .kkMind-card__icon,
+.kkMind-view .kkMind-card__brainMark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border: 1px solid color-mix(in srgb, var(--m-accent) 26%, var(--m-line));
+  border-radius: 12px;
+  color: var(--m-accent);
+  background: color-mix(in srgb, var(--m-accent) 9%, var(--m-paper));
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+.kkMind-view .kkMind-conf {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 4px 10px;
+  border: 1px solid var(--m-line);
+  border-radius: 999px;
+  color: var(--m-faint);
+  background: var(--m-surface);
+  font-size: var(--m-fs-micro);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------------
+   6. INSIGHTS — the rhythm index
+   --------------------------------------------------------------------- */
+.kkMind-view .kkMind-card--intel {
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--m-accent) 30%, var(--m-line));
+  background:
+    radial-gradient(110% 90% at 100% 0%, color-mix(in srgb, var(--m-accent) 9%, transparent), transparent 52%),
+    var(--m-paper);
+}
+.kkMind-view .kkMind-intel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.kkMind-view .kkMind-intel__head > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.kkMind-view .kkMind-intel__head h4 {
+  margin: 0;
+  color: var(--m-ink);
+  font-size: var(--m-fs-lead-title);
+  font-weight: 800;
+  letter-spacing: -.015em;
+}
+.kkMind-view .kkMind-intel__sub {
+  margin: 0;
+  color: var(--m-faint);
+  font-size: var(--m-fs-small);
+  line-height: 1.65;
+}
+.kkMind-view .kkMind-intel__layout {
+  display: grid;
+  grid-template-columns: minmax(140px, 168px) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+.kkMind-view .kkMind-intel__scoreBox {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 16px 12px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius-sm);
+  background: var(--m-surface);
+}
+.kkMind-view .kkMind-intel__ring {
+  --kk-intel-score: 0;
+  display: grid;
+  place-items: center;
+  width: 118px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(var(--m-accent) calc(var(--kk-intel-score) * 1%), color-mix(in srgb, var(--m-faint) 16%, transparent) 0);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--m-accent) 8%, transparent);
+}
+.kkMind-view .kkMind-intel__ringInner {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: 92px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--m-paper);
+}
+.kkMind-view .kkMind-intel__ringInner b {
+  color: var(--m-ink);
+  font-size: 1.95rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.kkMind-view .kkMind-intel__ringInner span {
+  margin-block-start: 6px;
+  color: var(--m-faint);
+  font-size: var(--m-fs-micro);
+}
+.kkMind-view .kkMind-intel__scoreBox strong {
+  color: var(--m-ink);
+  font-size: var(--m-fs-small);
+  text-align: center;
+  line-height: 1.4;
+}
+.kkMind-view .kkMind-intel__scoreBox > small {
+  color: var(--m-faint);
+  font-size: var(--m-fs-micro);
+  line-height: 1.55;
+  text-align: center;
+}
+.kkMind-view .kkMind-intel__metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.kkMind-view .kkMind-intel__metric {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 78px;
+  padding: 11px 13px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius-xs);
+  background: var(--m-surface);
+}
+.kkMind-view .kkMind-intel__metric span {
+  color: var(--m-faint);
+  font-size: var(--m-fs-micro);
+  line-height: 1.4;
+}
+.kkMind-view .kkMind-intel__metric b {
+  color: var(--m-ink);
+  font-size: 1.18rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+  overflow-wrap: anywhere;
+}
+.kkMind-view .kkMind-intel__metric small {
+  color: var(--m-faint);
+  font-size: var(--m-fs-micro);
+  line-height: 1.4;
+}
+.kkMind-view .kkMind-intel__lower {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.kkMind-view .kkMind-intel__panel {
+  min-width: 0;
+  padding: 12px 13px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius-sm);
+  background: var(--m-surface);
+}
+.kkMind-view .kkMind-intel__panelHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-block-end: 9px;
+  color: var(--m-ink);
+  font-size: var(--m-fs-micro);
+  font-weight: 800;
+}
+.kkMind-view .kkMind-intel__panelHead span:last-child { color: var(--m-faint); font-weight: 600; }
+.kkMind-view .kkMind-intel__spark {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  height: 48px;
+  padding: 4px 0;
+}
+.kkMind-view .kkMind-intel__spark span {
+  flex: 1 1 0;
+  min-width: 4px;
+  height: var(--bar-height, 8%);
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg, var(--m-accent), color-mix(in srgb, var(--m-accent) 30%, transparent));
+}
+.kkMind-view .kkMind-intel__trend {
+  margin: 7px 0 0;
+  color: var(--m-muted);
+  font-size: var(--m-fs-micro);
+  line-height: 1.65;
+}
+.kkMind-view .kkMind-intel__subjects { display: grid; gap: 6px; }
+.kkMind-view .kkMind-intel__subject {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 5px 9px;
+  padding: 7px 9px;
+  border-radius: var(--m-radius-xs);
+  background: var(--m-paper);
+  font-size: var(--m-fs-micro);
+}
+.kkMind-view .kkMind-intel__subject b { color: var(--m-ink); font-weight: 700; overflow-wrap: anywhere; }
+.kkMind-view .kkMind-intel__subject span,
+.kkMind-view .kkMind-intel__subject small {
+  color: var(--m-faint);
+  font-size: var(--m-fs-micro);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.kkMind-view .kkMind-intel__subject small { grid-column: 1 / -1; }
+.kkMind-view .kkMind-intel__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.kkMind-view .kkMind-intel__action {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 11px 12px;
+  border-inline-start: 3px solid var(--m-accent);
+  border-radius: var(--m-radius-xs);
+  background: color-mix(in srgb, var(--m-accent) 7%, var(--m-surface));
+}
+.kkMind-view .kkMind-intel__action b { color: var(--m-ink); font-size: var(--m-fs-small); line-height: 1.4; }
+.kkMind-view .kkMind-intel__action span { color: var(--m-muted); font-size: var(--m-fs-micro); line-height: 1.6; }
+.kkMind-view .kkMind-intel__empty { padding: 8px 0; color: var(--m-faint); font-size: var(--m-fs-small); }
+
+/* ---------------------------------------------------------------------
+   7. THE HOUR MAP
+   --------------------------------------------------------------------- */
+.kkMind-view .kkMind-card--hours { justify-content: flex-start; }
+/* the hour map is a short instrument — it must not stretch into a void
+   beside the tall rhythm card */
+.kkMind-view .kkMind-section__grid--overview > .kkMind-card--hours { align-self: start; }
+.kkMind-view .kkMind-hours {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  align-items: end;
+  gap: 3px;
+  height: 132px;
+  padding: 12px 9px 0;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius-sm);
+  background:
+    repeating-linear-gradient(to bottom, transparent 0, transparent 24%, var(--m-line-soft) 25%),
+    var(--m-surface);
+}
+.kkMind-view .kkMind-hour {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  height: 100%;
+  min-width: 0;
+}
+.kkMind-view .kkMind-hour__bar {
+  display: block;
+  width: 100%;
+  max-width: 14px;
+  height: var(--h, 5%);
+  min-height: 4px;
+  margin: 0 auto;
+  border-radius: 5px 5px 2px 2px;
+  background: color-mix(in srgb, var(--m-faint) 32%, transparent);
+  transition: height .35s ease;
+}
+.kkMind-view .kkMind-hour.is-peak .kkMind-hour__bar {
+  background: linear-gradient(180deg, var(--m-accent), color-mix(in srgb, var(--m-accent) 40%, transparent));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--m-accent) 30%, transparent);
+}
+.kkMind-view .kkMind-hour.is-empty .kkMind-hour__bar { background: color-mix(in srgb, var(--m-faint) 12%, transparent); }
+.kkMind-view .kkMind-hour small {
+  min-height: 14px;
+  color: var(--m-faint);
+  font-size: var(--m-fs-micro);
+  font-variant-numeric: tabular-nums;
+}
+.kkMind-view .kkMind-chartLegend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--m-faint);
+  font-size: var(--m-fs-micro);
+}
+.kkMind-view .kkMind-chartLegend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--m-accent);
+}
+
+/* ---------------------------------------------------------------------
+   8. THE PLAN
+   --------------------------------------------------------------------- */
+.kkMind-view .kkMind-card--plan { grid-row: span 2; }
+.kkMind-view .kkMind-dayRow select {
+  min-height: 38px;
+  max-width: 190px;
+  padding: 7px 11px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius-xs);
+  color: var(--m-ink);
+  background: var(--m-surface);
+  font-size: var(--m-fs-small);
+}
+.kkMind-view .kkMind-plan {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+}
+.kkMind-view .kkMind-plan .kk-advisor-block {
+  display: grid;
+  grid-template-columns: minmax(86px, 106px) minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius-sm);
+  background: var(--m-surface);
+  transition: border-color .2s ease, transform .2s ease;
+}
+.kkMind-view .kkMind-plan .kk-advisor-block:hover {
+  border-color: color-mix(in srgb, var(--m-accent) 40%, var(--m-line));
+  transform: translateY(-1px);
+}
+.kkMind-view .kkMind-plan .kk-advisor-block__time {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: start;
+  min-height: 34px;
+  padding: 6px 9px;
+  border-radius: var(--m-radius-xs);
+  color: var(--m-accent);
+  background: color-mix(in srgb, var(--m-accent) 10%, var(--m-paper));
+  font-size: var(--m-fs-micro);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  white-space: nowrap;
+}
+.kkMind-view .kkMind-plan .kk-advisor-block__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+}
+.kkMind-view .kkMind-plan .kk-advisor-block__body > b {
+  color: var(--m-ink);
+  font-size: var(--m-fs-body);
+  font-weight: 700;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.kkMind-view .kkMind-plan .kk-advisor-block__subject {
+  color: var(--m-muted);
+  font-size: var(--m-fs-micro);
+}
+.kkMind-view .kkMind-plan .kk-advisor-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.kkMind-view .kkMind-plan .kk-advisor-chip,
+.kkMind-view .kkMind-plan .kk-advisor-part,
+.kkMind-view .kkMind-plan .kk-advisor-score,
+.kkMind-view .kkMind-plan .kk-advisor-now,
+.kkMind-view .kkMind-plan .kk-advisor-next {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border: 1px solid var(--m-line);
+  border-radius: 999px;
+  color: var(--m-muted);
+  background: var(--m-paper);
+  font-size: var(--m-fs-micro);
+  font-style: normal;
+  white-space: nowrap;
+}
+.kkMind-view .kkMind-plan .kk-advisor-now {
+  color: var(--m-ok);
+  border-color: color-mix(in srgb, var(--m-ok) 34%, var(--m-line));
+}
+.kkMind-view .kkMind-plan .kk-advisor-next { color: var(--m-accent); }
+.kkMind-view .kkMind-startStudy {
+  min-height: 34px;
+  padding: 6px 11px;
+  border: 1px solid color-mix(in srgb, var(--m-accent) 45%, var(--m-line));
+  border-radius: var(--m-radius-xs);
+  color: var(--m-accent);
+  background: color-mix(in srgb, var(--m-accent) 8%, var(--m-paper));
+  font-size: var(--m-fs-micro);
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.kkMind-view .kkMind-startStudy:hover { background: color-mix(in srgb, var(--m-accent) 15%, var(--m-paper)); }
+.kkMind-view .kkMind-plan .kk-advisor-deferred {
+  display: grid;
+  gap: 6px;
+  padding: 12px 13px;
+  border: 1px dashed var(--m-line);
+  border-radius: var(--m-radius-sm);
+  color: var(--m-muted);
+  background: var(--m-surface);
+  font-size: var(--m-fs-small);
+  line-height: 1.65;
+}
+.kkMind-view .kkMind-plan .kk-advisor-deferred b { color: var(--m-ink); }
+.kkMind-view .kkMind-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.kkMind-view .kkMind-actions button,
+.kkMind-view .kkMind-exam__btn {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding-inline: 14px;
+  border-radius: var(--m-radius-xs);
+  font-size: var(--m-fs-small);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.kkMind-view .kkMind-capacity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 13px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius-sm);
+  background: var(--m-surface);
+}
+.kkMind-view .kkMind-capacity > span:first-child {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.kkMind-view .kkMind-capacity b { color: var(--m-ink); font-size: var(--m-fs-small); }
+.kkMind-view .kkMind-capacity small { color: var(--m-faint); font-size: var(--m-fs-micro); line-height: 1.5; }
+.kkMind-view .kkMind-capacity__input {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.kkMind-view .kkMind-capacity__input input {
+  width: 62px;
+  min-height: 36px;
+  padding: 5px 8px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius-xs);
+  color: var(--m-ink);
+  background: var(--m-paper);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.kkMind-view .kkMind-capacity__input small { font-size: var(--m-fs-micro); }
+.kkMind-view #kkMindNote {
+  margin: 0;
+  color: var(--m-accent);
+  font-size: var(--m-fs-small);
+  line-height: 1.6;
+}
+
+/* ---------------------------------------------------------------------
+   9. THE WEEKLY BALANCE
+   --------------------------------------------------------------------- */
+.kkMind-view .kkMind-load__chart {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: end;
+  gap: 8px;
+  height: 128px;
+  padding: 12px 10px 0;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius-sm);
+  background: var(--m-surface);
+}
+.kkMind-view .kkMind-load__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  height: 100%;
+  min-width: 0;
+}
+.kkMind-view .kkMind-load__bar {
+  display: block;
+  width: min(100%, 24px);
+  height: var(--h, 5%);
+  min-height: 4px;
+  border-radius: 6px 6px 2px 2px;
+  background: color-mix(in srgb, var(--m-accent) 50%, transparent);
+}
+.kkMind-view .kkMind-load__day.is-over .kkMind-load__bar { background: var(--m-danger); }
+.kkMind-view .kkMind-load__day.is-current .kkMind-load__bar {
+  outline: 2px solid color-mix(in srgb, var(--m-accent) 65%, transparent);
+  outline-offset: 2px;
+}
+.kkMind-view .kkMind-load__day b { color: var(--m-muted); font-size: var(--m-fs-micro); font-weight: 700; }
+.kkMind-view .kkMind-load__day small { color: var(--m-faint); font-size: var(--m-fs-micro); }
+.kkMind-view .kkMind-card--load > .kkMind-card__head,
+.kkMind-view .kkMind-card--readiness > .kkMind-card__head {
+  padding-block-end: 9px;
+  border-bottom: 1px solid var(--m-line);
+}
+
+/* ---------------------------------------------------------------------
+   10. EXAM READINESS
+   --------------------------------------------------------------------- */
+.kkMind-view .kkMind-exam {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: center;
+  gap: 11px;
+  padding: 12px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius-sm);
+  background: var(--m-surface);
+}
+.kkMind-view .kkMind-gauge {
+  grid-row: span 2;
+  width: 50px;
+  height: 50px;
+  transform: rotate(-90deg);
+}
+.kkMind-view .kkMind-gauge__track,
+.kkMind-view .kkMind-gauge__value { fill: none; stroke-width: 6; }
+.kkMind-view .kkMind-gauge__track { stroke: color-mix(in srgb, var(--m-faint) 18%, transparent); }
+.kkMind-view .kkMind-gauge__value { stroke: var(--m-accent); stroke-linecap: round; }
+.kkMind-view .kkMind-exam[data-ready='no'] .kkMind-gauge__value { stroke: var(--m-danger); }
+.kkMind-view .kkMind-exam__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.kkMind-view .kkMind-exam__body b {
+  color: var(--m-ink);
+  font-size: var(--m-fs-small);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.kkMind-view .kkMind-exam__body span,
+.kkMind-view .kkMind-exam__body small {
+  color: var(--m-muted);
+  font-size: var(--m-fs-micro);
+  line-height: 1.55;
+}
+.kkMind-view .kkMind-exam__btn {
+  grid-column: 2;
+  justify-self: start;
+  padding-block: 5px;
+}
+
+/* ---------------------------------------------------------------------
+   11. LEARNING MEMORY
+   --------------------------------------------------------------------- */
+.kkMind-view .kkMind-memory__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-block-end: 10px;
+  color: var(--m-faint);
+  font-size: var(--m-fs-micro);
+}
+.kkMind-view .kkMind-memory__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.kkMind-view .kkMind-memory__stat {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius-xs);
+  background: var(--m-surface);
+}
+.kkMind-view .kkMind-memory__stat > span,
+.kkMind-view .kkMind-memory__stat > small {
+  color: var(--m-faint);
+  font-size: var(--m-fs-micro);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.kkMind-view .kkMind-memory__stat > b {
+  color: var(--m-ink);
+  font-size: 1.08rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+  overflow-wrap: anywhere;
+}
+.kkMind-view .kkMind-memory__subjects {
+  display: grid;
+  gap: 7px;
+  margin-block-start: 9px;
+}
+.kkMind-view .kkMind-memory__subject {
+  display: grid;
+  grid-template-columns: minmax(90px, 1.2fr) repeat(4, minmax(0, 1fr));
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius-xs);
+  background: var(--m-surface);
+  font-size: var(--m-fs-micro);
+}
+.kkMind-view .kkMind-memory__subject > b { color: var(--m-ink); font-weight: 700; }
+.kkMind-view .kkMind-memory__subject > span { color: var(--m-muted); overflow-wrap: anywhere; }
+
+/* ---------------------------------------------------------------------
+   12. COMMITMENTS
+   --------------------------------------------------------------------- */
+.kkMind-view .kkMind-promise__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.kkMind-view .kkMind-promise__head b { color: var(--m-ink); font-size: var(--m-fs-body); }
+.kkMind-view .kkMind-promise__head span { color: var(--m-faint); font-size: var(--m-fs-micro); }
+.kkMind-view .kkMind-promise__list { display: grid; gap: 7px; }
+.kkMind-view .kkMind-promise__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 11px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius-xs);
+  background: var(--m-surface);
+  font-size: var(--m-fs-small);
+}
+.kkMind-view .kkMind-promise__row b {
+  flex: 1;
+  min-width: 0;
+  color: var(--m-ink);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.kkMind-view .kkMind-promise__row > span:not(.kkMind-promise__mark),
+.kkMind-view .kkMind-promise__row small { color: var(--m-faint); font-size: var(--m-fs-micro); }
+.kkMind-view .kkMind-promise__mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
+  color: var(--m-muted);
+  background: color-mix(in srgb, var(--m-faint) 13%, transparent);
+}
+.kkMind-view .kkMind-promise__row[data-status='kept'] .kkMind-promise__mark {
+  color: var(--m-ok);
+  background: color-mix(in srgb, var(--m-ok) 15%, transparent);
+}
+.kkMind-view .kkMind-promise__row[data-status='broken'] .kkMind-promise__mark {
+  color: var(--m-danger);
+  background: color-mix(in srgb, var(--m-danger) 14%, transparent);
+}
+.kkMind-view .kkMind-promise__next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  border: 1px dashed var(--m-line);
+  border-radius: var(--m-radius-sm);
+  color: var(--m-muted);
+  font-size: var(--m-fs-small);
+  line-height: 1.6;
+}
+.kkMind-view .kkMind-promise__next button {
+  min-height: 34px;
+  padding-inline: 12px;
+  border-radius: var(--m-radius-xs);
+  font-size: var(--m-fs-micro);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------------
+   13. ASK THE MIND
+   --------------------------------------------------------------------- */
+.kkMind-view .kkMind-card--ask {
+  border-color: color-mix(in srgb, var(--m-accent) 28%, var(--m-line));
+}
+.kkMind-view .kkMind-promptChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.kkMind-view .kkMind-promptChip {
+  min-height: 33px;
+  padding: 6px 12px;
+  border: 1px solid var(--m-line);
+  border-radius: 999px;
+  color: var(--m-muted);
+  background: var(--m-surface);
+  font-size: var(--m-fs-micro);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color .17s ease, border-color .17s ease, background-color .17s ease, transform .17s ease;
+}
+.kkMind-view .kkMind-promptChip:hover {
+  color: var(--m-accent);
+  border-color: color-mix(in srgb, var(--m-accent) 55%, var(--m-line));
+  background: color-mix(in srgb, var(--m-accent) 8%, var(--m-paper));
+  transform: translateY(-1px);
+}
+.kkMind-view .kkMind-ask,
+.kkMind-view .kkMind-commandInput {
+  display: flex;
+  align-items: stretch;
+  gap: 9px;
+  min-width: 0;
+}
+.kkMind-view .kkMind-ask input,
+.kkMind-view .kkMind-commandInput input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 46px;
+  padding: 11px 14px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius-xs);
+  outline: none;
+  color: var(--m-ink);
+  background: var(--m-surface);
+  font-size: var(--m-fs-body);
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+.kkMind-view .kkMind-ask input:focus,
+.kkMind-view .kkMind-commandInput input:focus {
+  border-color: var(--m-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--m-accent) 14%, transparent);
+}
+.kkMind-view .kkMind-ask input::placeholder,
+.kkMind-view .kkMind-commandInput input::placeholder { color: var(--m-faint); }
+.kkMind-view .kkMind-ask button,
+.kkMind-view .kkMind-commandInput button {
+  flex: 0 0 auto;
+  min-height: 46px;
+  padding-inline: 18px;
+  border-radius: var(--m-radius-xs);
+  font-size: var(--m-fs-small);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.kkMind-view .kkMind-intel__answers { display: grid; gap: 9px; }
+.kkMind-view .kkMind-intel__answer {
+  display: grid;
+  gap: 8px;
+  padding: 13px;
+  border: 1px solid color-mix(in srgb, var(--m-accent) 26%, var(--m-line));
+  border-radius: var(--m-radius-sm);
+  background: var(--m-surface);
+}
+.kkMind-view .kkMind-intel__answerTop {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.kkMind-view .kkMind-intel__answerTop b { color: var(--m-ink); font-size: var(--m-fs-body); font-weight: 700; }
+.kkMind-view .kkMind-intel__answer p {
+  margin: 0;
+  color: var(--m-muted);
+  font-size: var(--m-fs-small);
+  line-height: 1.7;
+}
+.kkMind-view .kkMind-intel__answer > small { color: var(--m-faint); font-size: var(--m-fs-micro); }
+.kkMind-view .kkMind-intel__answerChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.kkMind-view .kkMind-intel__answerChip {
+  display: grid;
+  gap: 3px;
+  min-width: 84px;
+  padding: 8px 10px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius-xs);
+  background: var(--m-paper);
+}
+.kkMind-view .kkMind-intel__answerChip small { color: var(--m-faint); font-size: var(--m-fs-micro); }
+.kkMind-view .kkMind-intel__answerChip b {
+  color: var(--m-ink);
+  font-size: var(--m-fs-small);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------------
+   14. THE COMMAND CENTRE
+   --------------------------------------------------------------------- */
+.kkMind-view .kkMind-card--commands {
+  border-color: color-mix(in srgb, var(--m-accent) 30%, var(--m-line));
+  background:
+    radial-gradient(110% 100% at 100% 0%, color-mix(in srgb, var(--m-accent) 11%, transparent), transparent 56%),
+    var(--m-paper);
+}
+.kkMind-view .kkMind-card--commands .kkMind-card__head { align-items: center; }
+.kkMind-view .kkMind-card--commands .kkMind-card__note { max-width: 60ch; line-height: 1.7; }
+.kkMind-view .kkMind-commandExamples {
+  display: grid;
+  gap: 6px;
+  padding: 12px 13px;
+  border-inline-start: 3px solid var(--m-accent);
+  border-radius: var(--m-radius-xs);
+  background: color-mix(in srgb, var(--m-accent) 6%, var(--m-surface));
+}
+.kkMind-view .kkMind-commandExamples > span {
+  color: var(--m-accent);
+  font-size: var(--m-fs-micro);
+  font-weight: 800;
+  letter-spacing: .04em;
+}
+.kkMind-view .kkMind-commandExamples i {
+  color: var(--m-muted);
+  font-size: var(--m-fs-micro);
+  font-style: normal;
+  line-height: 1.55;
+}
+.kkMind-view .kkMind-commandInput .kk-brain-input { flex: 1 1 auto; min-width: 0; }
+.kkMind-view .kkMind-card--commands .kk-brain-out {
+  display: grid;
+  gap: 9px;
+  margin-block-start: 3px;
+}
+.kkMind-view .kkMind-card--commands .kk-brain-head {
+  color: var(--m-ink);
+  font-size: var(--m-fs-body);
+  font-weight: 700;
+}
+.kkMind-view .kkMind-card--commands .kk-brain-lines,
+.kkMind-view .kkMind-card--commands .kk-brain-warn {
+  margin: 0;
+  padding-inline-start: 20px;
+  color: var(--m-muted);
+  font-size: var(--m-fs-small);
+  line-height: 1.7;
+}
+.kkMind-view .kkMind-card--commands .kk-brain-lines small { display: block; color: var(--m-faint); font-size: var(--m-fs-micro); }
+.kkMind-view .kkMind-card--commands .kk-brain-out button {
+  justify-self: start;
+  min-height: 36px;
+  padding-inline: 14px;
+  border-radius: var(--m-radius-xs);
+  font-size: var(--m-fs-small);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------------
+   15. THE NOTES
+   --------------------------------------------------------------------- */
+.kkMind-view .kk-advisor-advice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.kkMind-view .kk-advisor-advice__row {
+  min-width: 0;
+  padding: 12px 13px;
+  border: 1px solid var(--m-line);
+  border-inline-start: 3px solid var(--m-accent);
+  border-radius: var(--m-radius-sm);
+  background: var(--m-surface);
+}
+.kkMind-view .kk-advisor-advice__row[data-severity='high'] { border-inline-start-color: var(--m-danger); }
+.kkMind-view .kk-advisor-advice__row[data-severity='mid'] { border-inline-start-color: var(--warning, #c18b34); }
+.kkMind-view .kk-advisor-advice__text {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.kkMind-view .kk-advisor-advice__text b {
+  color: var(--m-ink);
+  font-size: var(--m-fs-small);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.kkMind-view .kk-advisor-advice__text span {
+  color: var(--m-muted);
+  font-size: var(--m-fs-micro);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.kkMind-view .kk-advisor-advice__text small { color: var(--m-faint); font-size: var(--m-fs-micro); }
+.kkMind-view .kk-sync-empty {
+  padding: 14px;
+  border: 1px dashed var(--m-line);
+  border-radius: var(--m-radius-sm);
+  color: var(--m-faint);
+  background: var(--m-surface);
+  font-size: var(--m-fs-small);
+  line-height: 1.65;
+}
+
+/* ---------------------------------------------------------------------
+   16. FOCUS AND MOTION
+   --------------------------------------------------------------------- */
+.kkMind-view :focus-visible {
+  outline: 2px solid var(--m-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kkMind-view .kkMind-card:hover { transform: translateY(-2px); }
+}
+
+/* ---------------------------------------------------------------------
+   17. THE WIDTHS
+   --------------------------------------------------------------------- */
+@media (max-width: 1180px) {
+  .kkMind-view .kkMind-section__grid--overview { grid-template-columns: minmax(0, 1fr); }
+  .kkMind-view .kkMind-section__grid--planning { grid-template-columns: minmax(0, 1.25fr) minmax(260px, .75fr); }
+  .kkMind-view .kkMind-hero { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+}
+@media (max-width: 900px) {
+  .kkMind-view .kkMind-section__grid--planning,
+  .kkMind-view .kkMind-section__grid--memory,
+  .kkMind-view .kkMind-section__grid--assistant {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kkMind-view .kkMind-card--plan { grid-row: auto; }
+  .kkMind-view .kkMind-section__grid--assistant > .kkMind-card--advice { grid-column: auto; }
+  .kkMind-view .kkMind-intel__layout { grid-template-columns: minmax(0, 1fr); }
+  .kkMind-view .kkMind-intel__scoreBox {
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+    align-items: center;
+    gap: 16px;
+  }
+  .kkMind-view .kkMind-intel__scoreBox > small { text-align: start; }
+}
+@media (max-width: 680px) {
+  .kkMind-view { padding-block-end: 40px; }
+  .kkMind-view .kkMind-room { gap: 32px; }
+  .kkMind-view .kkMind-pageHead {
+    align-items: flex-start;
+    gap: 12px;
+    margin-block-end: 20px;
+    padding-block-end: 16px;
+  }
+  .kkMind-view .kkMind-pageHead h3 { font-size: 1.7rem; }
+  .kkMind-view .kkMind-pageHead p { max-width: 40ch; font-size: var(--m-fs-small); }
+  .kkMind-view .kkMind-localBadge { display: none; }
+  .kkMind-view .kkMind-refresh { min-width: 42px; padding-inline: 12px; }
+  .kkMind-view .kkMind-hero {
+    padding: 18px;
+    border-radius: 16px;
+  }
+  .kkMind-view .kkMind-stats { gap: 8px; }
+  .kkMind-view .kkMind-stats .kk-sync-cell { min-height: 66px; padding: 10px 12px; }
+  .kkMind-view .kkMind-stats .kk-sync-cell b { font-size: .92rem; }
+  .kkMind-view .kkMind-shortcuts { gap: 6px; }
+  .kkMind-view .kkMind-shortcuts__label { flex-basis: 100%; }
+  .kkMind-view .kkMind-section { gap: 12px; }
+  .kkMind-view .kkMind-section__head { gap: 11px; }
+  .kkMind-view .kkMind-section__index { width: 32px; height: 32px; flex-basis: 32px; border-radius: 10px; }
+  .kkMind-view .kkMind-section__head h4 { font-size: 1.05rem; }
+  .kkMind-view .kkMind-section__head p { font-size: var(--m-fs-micro); }
+  .kkMind-view .kkMind-card { padding: 16px; border-radius: 16px; gap: 11px; }
+  .kkMind-view .kkMind-intel__metrics,
+  .kkMind-view .kkMind-intel__lower,
+  .kkMind-view .kkMind-intel__actions,
+  .kkMind-view .kk-advisor-advice {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kkMind-view .kkMind-hours {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    height: 160px;
+  }
+  .kkMind-view .kkMind-plan .kk-advisor-block { grid-template-columns: 78px minmax(0, 1fr); gap: 9px; padding: 11px; }
+  .kkMind-view .kkMind-plan .kk-advisor-block__body > b { font-size: var(--m-fs-small); }
+  .kkMind-view .kkMind-actions { gap: 8px; }
+  /* grow to fill the row, never shrink into a cut label */
+  .kkMind-view .kkMind-actions button { flex: 1 0 auto; }
+  .kkMind-view .kkMind-ask,
+  .kkMind-view .kkMind-commandInput { flex-direction: column; }
+  .kkMind-view .kkMind-ask button,
+  .kkMind-view .kkMind-commandInput button { width: 100%; }
+  .kkMind-view .kkMind-memory__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kkMind-view .kkMind-memory__subject { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 9px; }
+  .kkMind-view .kkMind-memory__subject > b { grid-column: 1 / -1; }
+}
+@media (max-width: 420px) {
+  .kkMind-view .kkMind-stats { grid-template-columns: minmax(0, 1fr); }
+  .kkMind-view .kkMind-pageHead { flex-direction: column; align-items: stretch; }
+  .kkMind-view .kkMind-pageHead__actions { justify-content: flex-end; }
+}
