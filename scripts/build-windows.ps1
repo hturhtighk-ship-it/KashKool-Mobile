@@ -1,4 +1,4 @@
-﻿$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $logPath = Join-Path $projectRoot 'BUILD_LAST_LOG.txt'
 $exitCode = 0
@@ -27,7 +27,7 @@ try {
     $transcriptStarted = $true
 
     Write-Host '=========================================='
-    Write-Host " KashKool v$appVersion - Windows installer builder"
+    Write-Host " KashKool $appVersion - Windows installer builder"
     Write-Host '=========================================='
     Write-Host "Project folder: $projectRoot"
     Write-Host "Log file: $logPath"
@@ -45,8 +45,8 @@ try {
     $nodeMinor = [int]$Matches[2]
     Write-Host "Node.js: $nodeVersionText"
 
-    if ($nodeMajor -lt 20 -or ($nodeMajor -eq 20 -and $nodeMinor -lt 19)) {
-        throw 'Node.js 20.19 or newer is required. Node.js 24 is recommended.'
+    if ($nodeMajor -lt 22) {
+        throw 'Node.js 22 or newer is required. Node.js 24.13.1 is used by the release pipeline.'
     }
 
     $npmVersionText = (& $npmCommand.Source --version).Trim()
@@ -56,12 +56,12 @@ try {
     Write-Host "npm: $npmVersionText"
     Write-Host ''
 
-    Write-Host '[1/3] Installing the pinned build tools.'    Write-Host 'Development tools are explicitly included, even if npm is configured for production.'
-    Write-Host 'This step may download packages. Please keep this window open.'
-    & $npmCommand.Source install --include=dev --no-audit --no-fund --verbose
+    Write-Host '[1/3] Installing exact dependencies from package-lock.json.'
+    Write-Host 'npm ci provides a clean, repeatable installation for this release.'
+    & $npmCommand.Source ci --include=dev --no-audit --no-fund
     $commandExitCode = $LASTEXITCODE
     if ($commandExitCode -ne 0) {
-        throw "npm install failed with exit code $commandExitCode. Check the network/download error in this log."
+        throw "npm ci failed with exit code $commandExitCode. Check the network/download error in this log."
     }
 
     $builderCommand = Join-Path $projectRoot 'node_modules\.bin\electron-builder.cmd'

@@ -34,12 +34,23 @@ function indexReferences() {
     .map((ref) => ref.replace(/^\.\//, ''));
 }
 
+function normalizedByteLength(content) {
+  // Git may check text files out with CRLF on Windows. Count their canonical
+  // LF form so the same source has the same budget on every CI platform.
+  const crlf = String.fromCharCode(13) + String.fromCharCode(10);
+  const lf = String.fromCharCode(10);
+  const cr = String.fromCharCode(13);
+  const normalized = String(content).split(crlf).join(lf).split(cr).join(lf);
+  return Buffer.byteLength(normalized, 'utf8');
+}
+
 function measure() {
   const files = [];
   for (const ref of indexReferences()) {
     const absolute = path.join(root, ref);
     if (!fs.existsSync(absolute)) continue;
-    files.push({ file: ref, bytes: fs.statSync(absolute).size });
+    const content = fs.readFileSync(absolute, 'utf8');
+    files.push({ file: ref, bytes: normalizedByteLength(content) });
   }
   files.sort((a, b) => b.bytes - a.bytes);
   const total = files.reduce((sum, item) => sum + item.bytes, 0);
@@ -133,6 +144,6 @@ function main() {
   process.exitCode = 1;
 }
 
-module.exports = { measure, compare, readBudget, writeBudget, indexReferences, BUDGET_PATH };
+module.exports = { measure, compare, readBudget, writeBudget, indexReferences, normalizedByteLength, BUDGET_PATH };
 
 if (require.main === module) main();

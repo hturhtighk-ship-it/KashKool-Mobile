@@ -1,0 +1,144 @@
+name: KashKool release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify the tagged source
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the tagged source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.13.1'
+          cache: npm
+
+      - name: Ensure tag and package version match
+        shell: bash
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          test "$GITHUB_REF_NAME" = "v$VERSION" || {
+            echo "Tag $GITHUB_REF_NAME does not match package version $VERSION"
+            exit 1
+          }
+
+      - name: Install exact dependencies
+        run: npm ci
+
+      - name: Project checks
+        run: npm run check
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Asset budget
+        run: npm run perf
+
+      - name: Build web bundle
+        run: npm run web:build
+
+      - name: Set up Java for Firestore Emulator
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install pinned Firestore test tools
+        run: npm install --no-save --package-lock=false --no-audit --no-fund @firebase/rules-unit-testing@6.0.0 firebase-tools@15.38.1
+
+      - name: Test Firestore security rules
+        run: npm run test:rules
+
+  package:
+    name: Package and draft the Windows/web release
+    needs: verify
+    runs-on: windows-latest
+    steps:
+      - name: Check out the tagged source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.13.1'
+          cache: npm
+
+      - name: Confirm release version
+        id: meta
+        shell: pwsh
+        run: |
+          $version = node -p "require('./package.json').version"
+          if ($env:GITHUB_REF_NAME -ne "v$version") {
+            throw "Tag $env:GITHUB_REF_NAME does not match package version $version"
+          }
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Install exact dependencies
+        run: npm ci
+
+      - name: Project checks
+        run: npm run check
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Asset budget
+        run: npm run perf
+
+      - name: Build web bundle
+        run: npm run web:build
+
+      - name: Build Windows x64 installer
+        run: npm run dist:win
+
+      - name: Package web build and create SHA-256 checksums
+        id: checksums
+        shell: pwsh
+        run: |
+          $version = "${{ steps.meta.outputs.version }}"
+          $installer = "dist/KashKool Setup $version.exe"
+          $webArchive = "KashKool-Web-$version.zip"
+
+          if (-not (Test-Path -LiteralPath $installer)) {
+            throw "Windows installer was not created: $installer"
+          }
+          if (-not (Test-Path -LiteralPath "web/index.html")) {
+            throw "Web bundle is missing web/index.html"
+          }
+
+          Compress-Archive -Path "web/*" -DestinationPath $webArchive -Force
+          $installerHash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          $webHash = (Get-FileHash -LiteralPath $webArchive -Algorithm SHA256).Hash.ToLowerInvariant()
+          @(
+            "$installerHash  $installer"
+            "$webHash  $webArchive"
+          ) | Set-Content -Path SHA256SUMS.txt -Encoding ascii
+
+      - name: Create a draft GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: KashKool ${{ github.ref_name }}
+          draft: true
+          prerelease: false
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/KashKool Setup ${{ steps.meta.outputs.version }}.exe
+            KashKool-Web-${{ steps.meta.outputs.version }}.zip
+            SHA256SUMS.txt

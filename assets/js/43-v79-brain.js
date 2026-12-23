@@ -74,8 +74,13 @@
   function parseYmd(value) {
     var parts = String(value || '').split('-');
     if (parts.length !== 3) return null;
-    var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-    return isNaN(d.getTime()) ? null : d;
+    var year = Number(parts[0]);
+    var month = Number(parts[1]);
+    var day = Number(parts[2]);
+    if (!isFinite(year) || !isFinite(month) || !isFinite(day) || month < 1 || month > 12 || day < 1 || day > 31) return null;
+    var d = new Date(year, month - 1, day);
+    if (isNaN(d.getTime()) || d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day) return null;
+    return d;
   }
 
   /* ---- text: one token at a time, so the original spelling survives ----- */
@@ -204,7 +209,8 @@
     exam: ['امتحان', 'اختبار', 'كويز', 'ميدترم', 'فاينل', 'امتحانات', 'exam', 'quiz', 'test'],
     homework: ['واجب', 'تسليم', 'تكليف', 'بحث', 'مشروع', 'homework', 'assignment'],
     appointment: ['موعد', 'ميعاد', 'حصه', 'درس', 'محاضره', 'اجتماع', 'مقابله', 'سنتر', 'كورس', 'appointment', 'lesson', 'meeting'],
-    add: ['ضيف', 'ضيفلي', 'اضف', 'اضيف', 'سجل', 'سجلي', 'ذكرني', 'عندي', 'add', 'remind'],
+    add: ['ضيف', 'ضيفلي', 'اضف', 'اضيف', 'سجل', 'سجلي', 'ذكرني', 'add', 'remind'],
+    possession: ['عندي', 'عندنا', 'معايا', 'معاي', 'لدي', 'have'],
   };
 
   /* ---- understanding a sentence ---------------------------------------- */
@@ -230,8 +236,19 @@
     var match;
     match = take(doc, /(\d{4})-(\d{1,2})-(\d{1,2})/);
     if (match) {
-      var iso = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-      if (!isNaN(iso.getTime())) return iso;
+      var isoYear = Number(match[1]);
+      var isoMonth = Number(match[2]);
+      var isoDay = Number(match[3]);
+      var iso = new Date(isoYear, isoMonth - 1, isoDay);
+      if (
+        isFinite(isoYear) &&
+        isoMonth >= 1 && isoMonth <= 12 &&
+        isoDay >= 1 && isoDay <= 31 &&
+        !isNaN(iso.getTime()) &&
+        iso.getFullYear() === isoYear &&
+        iso.getMonth() === isoMonth - 1 &&
+        iso.getDate() === isoDay
+      ) return iso;
     }
     match = take(doc, /(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
     if (match) {
@@ -384,13 +401,17 @@
     if (grades.score != null && grades.target != null) return 'grade-target';
     if (q('priority')) return 'priority';
     if (q('forecast')) return 'forecast';
-    var adding = q('add') || !!found.date;
-    if (q('prep') && !(q('add') && (found.date || found.from))) return 'prep';
-    if (q('free') && !q('add')) return 'free-time';
+    var explicitAdd = q('add');
+    var possession = q('possession');
+    var appointment = q('appointment');
+    var adding = explicitAdd || (possession && appointment);
+    if (q('prep') && !(explicitAdd && (found.date || found.from))) return 'prep';
+    if (q('free') && !adding) return 'free-time';
     if (q('plan')) return 'plan-day';
-    if (q('exam') && adding) return 'add-exam';
-    if (q('homework') && adding) return 'add-homework';
-    if (found.from || q('appointment')) return 'add-appointment';
+    if (q('exam') && explicitAdd) return 'add-exam';
+    if (q('homework') && explicitAdd) return 'add-homework';
+    if (appointment && (adding || !!found.from)) return 'add-appointment';
+    if (explicitAdd && found.from) return 'add-appointment';
     return 'unknown';
   }
 
@@ -1061,8 +1082,6 @@
     return String(lang || 'ar').toLowerCase().indexOf('en') === 0 ? 'en' : 'ar';
   }
 
-  var pending = null;
-
   function forecastMarkup(forecast) {
     return (
       '<div class="kk-brain-week" role="img">' +
@@ -1105,14 +1124,22 @@
     out.innerHTML = html;
     var confirm = $('kkBrainConfirm');
     if (confirm) {
+      var actionLabel = say(language, 'نفّذ (' + result.proposal.actions.length + ')', 'Do it (' + result.proposal.actions.length + ')');
+      confirm.dataset.confirmed = 'no';
       confirm.addEventListener('click', function () {
         if (confirm.dataset.confirmed !== 'yes') {
           confirm.dataset.confirmed = 'yes';
           confirm.textContent = say(language, 'اضغط تاني للتأكيد', 'Press again to confirm');
+          confirm.__brainConfirmTimer = window.setTimeout(function () {
+            if (!confirm.isConnected || confirm.dataset.confirmed !== 'yes') return;
+            confirm.dataset.confirmed = 'no';
+            confirm.textContent = actionLabel;
+          }, 12000);
           return;
         }
-        var count = execute(pending, window.KashKoolCore);
-        pending = null;
+        if (confirm.__brainConfirmTimer) window.clearTimeout(confirm.__brainConfirmTimer);
+        confirm.dataset.confirmed = 'no';
+        var count = execute(result.proposal, window.KashKoolCore);
         out.innerHTML =
           '<b class="kk-brain-head">' +
           esc(count ? say(language, 'تم تنفيذ ' + count + ' عملية.', count + ' change(s) done.') : say(language, 'مفيش حاجة اتغيّرت.', 'Nothing changed.')) +
@@ -1129,7 +1156,6 @@
     var language = currentLanguage();
     var data = core ? core.getData() : { subjects: [], entries: [], homework: [], exams: [] };
     var result = ask(input.value, { data: data, now: new Date(), language: language });
-    pending = result.proposal;
     renderAnswer(result, language);
     return result;
   }

@@ -14,10 +14,21 @@ const {
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
+const { createReminderEngine } = require('./reminder-engine.cjs');
 
 const APP_ROOT = path.resolve(__dirname, '..');
 const ICON_PNG = path.join(APP_ROOT, 'assets', 'icons', 'kashkool.png');
 const ICON_ICO = path.join(APP_ROOT, 'assets', 'icons', 'kashkool.ico');
+const SERVICE_WORKER = path.join(APP_ROOT, 'kashkool-sw.js');
+
+/* The worker carries this placeholder until the server gives it a real stamp.
+   The web build uses the same placeholder, see scripts/collect-web-assets.cjs. */
+const STAMP_PLACEHOLDER = 'BUILDSTAMP';
+
+/* The files whose content decides the identity of the offline cache. The web
+   build uses the same list, see scripts/collect-web-assets.cjs. */
+const STAMP_FILES = ['index.html', 'kashkool-sw.js', 'kashkool.webmanifest'];
 
 // Keep this origin stable: Chromium stores localStorage, Firebase auth state,
 // and the service-worker cache by origin (including the port).
@@ -30,7 +41,7 @@ let mainWindow = null;
 let tray = null;
 let localServer = null;
 let isQuitting = false;
-let reminderTimer = null;
+let reminderEngine = null;
 
 app.setAppUserModelId('com.kashkool.study');
 
@@ -64,6 +75,69 @@ function isInsideAppRoot(filePath) {
   );
 }
 
+/* Every style and script of the app is part of the offline shell, so every
+   one of them has to move the cache identity when it changes. */
+function listShellAssets() {
+  const found = [];
+  const walk = (directory, prefix) => {
+    let entries = [];
+    try {
+      entries = fs.readdirSync(directory, { withFileTypes: true });
+    } catch (error) {
+      return;
+    }
+    for (const entry of entries) {
+      const relativePath = prefix ? prefix + '/' + entry.name : entry.name;
+      if (entry.isDirectory()) walk(path.join(directory, entry.name), relativePath);
+      else if (/\.(?:css|js)$/i.test(entry.name)) found.push(relativePath);
+    }
+  };
+  walk(path.join(APP_ROOT, 'assets'), 'assets');
+  return found.sort();
+}
+
+/* The shell as a list of path and content pairs. The order does not matter,
+   computeShellStamp sorts the list itself. */
+function shellStampEntries() {
+  const files = STAMP_FILES.concat(listShellAssets()).sort();
+  return files.map(relativePath => ({
+    path: relativePath,
+    content: fs.readFileSync(path.join(APP_ROOT, relativePath)),
+  }));
+}
+
+/* A short hash of the shell. The same shell always produces the same stamp,
+   and any change in any shell file produces a different one. */
+function computeShellStamp(entries) {
+  const hash = crypto.createHash('sha256');
+  const sorted = entries.slice().sort((left, right) => {
+    if (left.path === right.path) return 0;
+    return left.path < right.path ? -1 : 1;
+  });
+  for (const entry of sorted) {
+    hash.update(entry.path);
+    hash.update('\u0000');
+    hash.update(entry.content);
+    hash.update('\u0000');
+  }
+  return hash.digest('hex').slice(0, 8);
+}
+
+/* The desktop app serves the repository root, so the worker it serves needs
+   the same stamp as the published one. Without it the installed app keeps
+   the offline shell it cached during the very first run. */
+function currentShellStamp() {
+  return computeShellStamp(shellStampEntries());
+}
+
+/* The worker as the browser has to see it: the placeholder replaced with the
+   stamp of the shell that is on disk right now. */
+function stampedServiceWorker() {
+  const source = fs.readFileSync(SERVICE_WORKER, 'utf8');
+  if (!source.includes(STAMP_PLACEHOLDER)) return source;
+  return source.replace(STAMP_PLACEHOLDER, currentShellStamp());
+}
+
 function safeFilePath(requestUrl) {
   let parsed;
   let pathname;
@@ -82,8 +156,24 @@ function safeFilePath(requestUrl) {
   return isInsideAppRoot(candidate) ? candidate : null;
 }
 
+/* The worker is the only file the server has to change before sending it. */
+function isServiceWorker(filePath) {
+  const resolved = path.resolve(filePath);
+  if (resolved === SERVICE_WORKER) return true;
+  return process.platform === 'win32' && resolved.toLowerCase() === SERVICE_WORKER.toLowerCase();
+}
+
 function startLocalServer() {
   return new Promise((resolve, reject) => {
+    /* Read the shell once at start. A broken tree is reported here instead of
+       on the first request for the worker. */
+    try {
+      currentShellStamp();
+    } catch (stampError) {
+      reject(stampError);
+      return;
+    }
+
     localServer = http.createServer((request, response) => {
       if (request.method !== 'GET' && request.method !== 'HEAD') {
         response.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -111,6 +201,32 @@ function startLocalServer() {
           if (statError || !stats.isFile()) {
             response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
             response.end('Not found');
+            return;
+          }
+
+          /* The worker is served with the stamp of the shell on disk, so the
+             browser installs a new worker whenever the shell changed. */
+          if (isServiceWorker(realPath)) {
+            let body;
+            try {
+              body = Buffer.from(stampedServiceWorker(), 'utf8');
+            } catch (stampError) {
+              response.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+              response.end('Service worker unavailable');
+              return;
+            }
+            response.writeHead(200, {
+              'Content-Type': mimeTypes['.js'],
+              'Content-Length': body.length,
+              'Cache-Control': 'no-cache',
+              'X-Content-Type-Options': 'nosniff',
+              'Referrer-Policy': 'strict-origin-when-cross-origin'
+            });
+            if (request.method === 'HEAD') {
+              response.end();
+              return;
+            }
+            response.end(body);
             return;
           }
 
@@ -190,7 +306,7 @@ function createWindow() {
   });
 
   // Keep timers and reminder checks alive while the app is hidden in the tray.
-  mainWindow.webContents.setBackgroundThrottling(false);
+  mainWindow.webContents.setBackgroundThrottling(true);
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     openExternal(url);
@@ -319,28 +435,46 @@ ipcMain.handle('kashkool:notification', (event, message = {}) => {
   return true;
 });
 
-/* A reminder owned by the main process. The page hands over the delay and
-   the message, and the notification fires even when the window is hidden in
-   the tray and the renderer is not painting. */
-ipcMain.handle('kashkool:schedule-reminder', (event, delay, message = {}) => {
-  if (!isTrustedSender(event)) return false;
-  if (reminderTimer) {
-    clearTimeout(reminderTimer);
-    reminderTimer = null;
-  }
-  const ms = Math.max(500, Math.min(Number(delay) || 0, 6 * 60 * 60 * 1000));
-  if (!Number.isFinite(ms) || ms <= 0) return false;
-  if (!Notification.isSupported()) return false;
-
-  const title = String(message.title || 'KashKool').slice(0, 100);
-  const body = String(message.body || '').slice(0, 400);
-  reminderTimer = setTimeout(() => {
-    reminderTimer = null;
-    const notice = new Notification({ title, body, icon: ICON_PNG, silent: false });
+/* The main process owns all reminder timers. A refreshed full schedule can
+   add, remove, or update one event without cancelling the others. */
+reminderEngine = createReminderEngine({
+  onFire: (item) => {
+    if (!Notification.isSupported()) return;
+    const notice = new Notification({
+      title: item.title,
+      body: item.body,
+      icon: ICON_PNG,
+      silent: false
+    });
     notice.on('click', showWindow);
     notice.show();
-  }, ms);
-  return true;
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('kashkool:reminder-fired', item.tag);
+    }
+  }
+});
+
+ipcMain.handle('kashkool:schedule-reminders', (event, reminders = []) => {
+  if (!isTrustedSender(event)) return false;
+  if (!Notification.isSupported()) {
+    reminderEngine.clear();
+    return false;
+  }
+  const result = reminderEngine.replace(Array.isArray(reminders) ? reminders : []);
+  return result.scheduled;
+});
+
+/* Keep the one-reminder channel for older renderers. */
+ipcMain.handle('kashkool:schedule-reminder', (event, delay, message = {}) => {
+  if (!isTrustedSender(event) || !Notification.isSupported()) return false;
+  const ms = Number(delay);
+  if (!Number.isFinite(ms) || ms <= 0) return false;
+  return reminderEngine.upsert({
+    tag: String(message.tag || 'legacy-reminder-' + Date.now()).slice(0, 120),
+    title: String(message.title || 'KashKool').slice(0, 100),
+    body: String(message.body || '').slice(0, 400),
+    at: Date.now() + Math.min(ms, 2147483647)
+  });
 });
 
 ipcMain.handle('kashkool:get-startup', (event) => {
@@ -383,10 +517,7 @@ if (!hasSingleInstance) {
 app.on('activate', showWindow);
 app.on('before-quit', () => {
   isQuitting = true;
-  if (reminderTimer) {
-    clearTimeout(reminderTimer);
-    reminderTimer = null;
-  }
+  if (reminderEngine) reminderEngine.clear();
   if (localServer) {
     localServer.close();
     localServer = null;
@@ -399,3 +530,15 @@ app.on('before-quit', () => {
 
 // A hidden main window is intentional: the process remains available from the tray.
 app.on('window-all-closed', () => {});
+
+/* The project checks and the unit tests read the stamp helpers without
+   starting Electron, so they are exported next to the rest of the module. */
+module.exports = {
+  STAMP_FILES,
+  STAMP_PLACEHOLDER,
+  computeShellStamp,
+  currentShellStamp,
+  listShellAssets,
+  shellStampEntries,
+  stampedServiceWorker,
+};

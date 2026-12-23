@@ -4,3 +4,4 @@ release/
 web/
 *.log
 .DS_Store
+BUILD_LAST_LOG.txt

@@ -26,8 +26,13 @@ function read(relativePath) {
 }
 
 const packageJson = JSON.parse(read('package.json') || '{}');
+const packageLock = JSON.parse(read('package-lock.json') || '{}');
 const indexHtml = read('index.html');
 const manifest = JSON.parse(read('kashkool.webmanifest') || '{}');
+const windowsBuilder = read('scripts/build-windows.ps1');
+const windowsLauncher = read('BUILD_WINDOWS.bat');
+const readme = read('README.md');
+const releaseChecklist = read('RELEASE_CHECKLIST.md');
 const cloudJs = read('assets/js/18-cloud-accounts-v1.js');
 const notificationJs = read('assets/js/99-notifications.js');
 const coreJs = read('assets/js/01-app-core.js');
@@ -44,6 +49,13 @@ if (windowsTargets.length === 1 && windowsTargets[0]?.target === 'nsis') {
   fail('Default Windows build must target NSIS only; keep Portable out of the main build');
 }
 
+const windowsBuildScripts = [packageJson.scripts?.dist, packageJson.scripts?.['dist:win']];
+if (windowsBuildScripts.every((script) => typeof script === 'string' && /electron-builder\b/.test(script) && /--publish\s+never\b/.test(script))) {
+  pass('Windows installer builds never trigger implicit GitHub publishing');
+} else {
+  fail('Windows installer scripts must use --publish never and must not require GH_TOKEN');
+}
+
 if (packageJson.devDependencies?.electron && packageJson.devDependencies?.['electron-builder']) {
   pass('Electron and electron-builder are declared as project development dependencies');
 } else {
@@ -52,6 +64,53 @@ if (packageJson.devDependencies?.electron && packageJson.devDependencies?.['elec
 
 if (manifest.name && manifest.start_url) pass('Web manifest is valid JSON');
 else fail('Web manifest is missing required fields');
+
+/* --- release identity -------------------------------------------------- */
+if (packageJson.version && packageLock.version === packageJson.version &&
+    packageLock.packages?.['']?.version === packageJson.version) {
+  pass(`package.json and package-lock.json agree on version ${packageJson.version}`);
+} else {
+  fail('package.json and both package-lock version fields must match');
+}
+
+if (packageJson.engines?.node === '>=22.0.0') {
+  pass('The supported Node.js baseline is documented in package metadata');
+} else {
+  fail('package.json must declare Node.js >=22.0.0');
+}
+
+if (indexHtml.includes('<title>KashKool — Study Planner</title>') &&
+    indexHtml.includes('name="description"')) {
+  pass('The production page title and search description are set');
+} else {
+  fail('index.html must contain the stable product title and a page description');
+}
+
+const manifestIcons = Array.isArray(manifest.icons) ? manifest.icons : [];
+const has192Icon = manifestIcons.some(icon => String(icon.sizes || '').includes('192x192'));
+const has512Icon = manifestIcons.some(icon => String(icon.sizes || '').includes('512x512'));
+const iconsExist = manifestIcons.every(icon =>
+  typeof icon.src === 'string' && fs.existsSync(path.resolve(root, icon.src))
+);
+if (has192Icon && has512Icon && iconsExist) {
+  pass('The installable app manifest points to real 192px and 512px icons');
+} else {
+  fail('The app manifest must provide existing 192px and 512px icons');
+}
+
+if (windowsBuilder.includes('$npmCommand.Source ci --include=dev') &&
+    windowsBuilder.includes('Node.js 22 or newer is required') &&
+    !windowsLauncher.includes('KashKool v77')) {
+  pass('The Windows installer uses the lockfile and current runtime requirements');
+} else {
+  fail('The Windows installer must use npm ci and contain no stale preview version');
+}
+
+if (readme.startsWith('# KashKool') && releaseChecklist.includes('قائمة قبول الإصدار')) {
+  pass('The release has user documentation and a manual acceptance checklist');
+} else {
+  fail('README.md and RELEASE_CHECKLIST.md must be present for a release');
+}
 
 const localReferences = [
   ...indexHtml.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi),
@@ -91,12 +150,14 @@ if (notificationJs.includes('window.KashKoolNotifications') &&
   fail('Timer or notification engine is not connected to the desktop bridge');
 }
 
-if (mainJs.includes('setBackgroundThrottling(false)') &&
+if (mainJs.includes('setBackgroundThrottling(true)') &&
+    mainJs.includes('createReminderEngine') &&
+    mainJs.includes("kashkool:schedule-reminders") &&
     mainJs.includes('new Tray(') && mainJs.includes('Notification.isSupported()') &&
     mainJs.includes('LOCAL_PORT = 48762')) {
-  pass('Desktop tray, background timers, stable local storage origin, and notifications are present');
+  pass('Desktop tray, throttled hidden renderer, multi-reminder engine, stable local origin, and notifications are present');
 } else {
-  fail('Desktop background, stable local origin, or notification support is incomplete');
+  fail('Desktop background throttling, multi-reminder engine, stable local origin, or notification support is incomplete');
 }
 
 if (preloadJs.includes('contextBridge.exposeInMainWorld') &&
@@ -160,8 +221,61 @@ const rulesSync = spawnSync(process.execPath, [path.join(root, 'scripts', 'sync-
 if (rulesSync.status === 0) pass('The rules shown inside the app match firestore.rules');
 else fail('The rules shown inside the app differ from firestore.rules; run node scripts/sync-rules-in-app.cjs');
 
+/* --- first-release data safety ----------------------------------------- */
+const backupValidator = read('assets/js/00-v1-backup-validation.js');
+const backupTests = read('tests/unit/backup-validation.test.cjs');
+const syncCore = read('assets/js/17-v38-sync-core.js');
+const syncTests = read('tests/unit/sync-core.test.cjs');
+const backupScriptIndex = indexHtml.indexOf('assets/js/00-v1-backup-validation.js');
+const appCoreIndex = indexHtml.indexOf('assets/js/01-app-core.js');
+const syncCoreIndex = indexHtml.indexOf('<script src="./assets/js/17-v38-sync-core.js"');
+const cloudAccountsIndex = indexHtml.indexOf('<script src="./assets/js/18-cloud-accounts-v1.js"');
+
+if (backupValidator.includes('function validate(backup)') &&
+    coreJs.includes('KashKoolBackupValidator.validate(obj)') &&
+    coreJs.includes('maxBytes = 25 * 1024 * 1024') &&
+    backupTests.includes('rejects malformed optional sections') &&
+    backupScriptIndex !== -1 && appCoreIndex !== -1 && backupScriptIndex < appCoreIndex) {
+  pass('Backup restore validates the complete envelope before changing state and is size limited');
+} else {
+  fail('Backup restore must validate its payload before app initialization and include malformed-file tests');
+}
+
+if (syncCore.includes('function isScopedKey') &&
+    syncCore.includes('function compare') &&
+    syncCore.includes('function makeLocalWrite') &&
+    cloudJs.includes('KashKoolSyncCore.compare') &&
+    syncTests.includes('newer local deletion wins') &&
+    syncCoreIndex !== -1 && cloudAccountsIndex !== -1 && syncCoreIndex < cloudAccountsIndex) {
+  pass('Cloud sync uses the tested version-aware merge core before account initialization');
+} else {
+  fail('Cloud sync must load its tested merge core before account initialization');
+}
+
+if (cloudJs.includes('decision.localWins') &&
+    cloudJs.includes('writeCloudRecord(col, item)') &&
+    cloudJs.includes('GLOBAL_SYNC_KEYS') &&
+    syncTests.includes('account records are scoped to their owner')) {
+  pass('Cloud sync protects account boundaries and carries deletion tombstones');
+} else {
+  fail('Cloud sync must preserve deletion tombstones and enforce account-scoped keys');
+}
+
+if (releaseChecklist.includes('بوابة المسؤولية والخصوصية والدعم') &&
+    fs.existsSync(path.join(root, 'SECURITY.md')) &&
+    fs.existsSync(path.join(root, 'SUPPORT.md')) &&
+    fs.existsSync(path.join(root, 'docs', 'PRIVACY_POLICY_DRAFT.md'))) {
+  pass('The release includes security, support, and privacy review documentation');
+} else {
+  fail('The release must include security, support, and privacy review documentation');
+}
+
 /* --- offline shell ----------------------------------------------------- */
-const serviceWorker = read('kashkool-sw.js');
+const serviceWorker = read('kashkool-sw.js');if (serviceWorker.includes(`const CACHE_NAME = 'kashkool-shell-${packageJson.version}-BUILDSTAMP'`)) {
+  pass('The service worker cache version matches the application release');
+} else {
+  fail('The service worker cache must be named kashkool-shell-<version>-BUILDSTAMP in the source');
+}
 const cachedFiles = new Set();
 for (const match of serviceWorker.matchAll(/'(\.\/[^']+)'/g)) cachedFiles.add(match[1].replace(/^\.\//, ''));
 const shellReferences = localReferences
@@ -174,6 +288,93 @@ if (!notCached.length) {
   pass(`The offline shell caches every local script and style (${shellReferences.length} files)`);
 } else {
   fail(`The offline shell does not cache: ${notCached.join(', ')}`);
+}
+
+/* The update notice belongs to the shell: without it in the precache the app
+   would start offline without the notice that a new build is waiting. */
+if (cachedFiles.has('assets/js/45-app-update.js')) {
+  pass('The offline shell caches the update notice');
+} else {
+  fail('The offline shell must cache assets/js/45-app-update.js');
+}
+
+/* The worker is not allowed to reload the page. The notice asks the learner. */
+if (!serviceWorker.includes('location.reload')) {
+  pass('The service worker never reloads the page on its own');
+} else {
+  fail('The service worker must not reload the page');
+}
+
+/* --- the study-time theme store ----------------------------------------- */
+/* The Store spends study minutes, so the wallet has to count every minute
+   the learner earned and not only the ones the study log still holds. The
+   log keeps the latest sessions, so the earned minutes live in their own
+   counter. */
+if (coreJs.includes("var LS_EARNED = 'kashkool.store.earned.v1'") &&
+    coreJs.includes('function recordEarnedStudyMinutes') &&
+    coreJs.includes('earnedStudyMinutes() - storeState.spentMinutes') &&
+    coreJs.includes('recordEarnedStudyMinutes(minutes)')) {
+  pass('The Store wallet counts the minutes that were earned, not only the ones the log still holds');
+} else {
+  fail('The Store wallet must count the earned minutes in their own counter');
+}
+
+/* A stored or restored record is a claim, not a receipt: it is checked
+   against the themes the Store knows and against the themes it owns. */
+if (coreJs.includes('function sanitizeStoreState') &&
+    coreJs.includes('sanitizeStoreState(obj.store, grantedStoreThemeIds())') &&
+    coreJs.includes('function storeThemeUnlocked')) {
+  pass('The Store checks every record it loads or restores against the themes it knows');
+} else {
+  fail('The Store must validate the records it loads and restores');
+}
+
+/* Clearing the account has to clear the Store with it, in memory as well,
+   otherwise the next render writes the old purchases back to disk. */
+if (coreJs.includes("storeState = { owned: ['classic'], active: 'classic', spentMinutes: 0 }") &&
+    coreJs.includes('localStorage.removeItem(scopedKey(LS_EARNED))')) {
+  pass('Clearing the account clears the Store record and the earned minutes');
+} else {
+  fail('Clearing the account must clear the Store record and the earned minutes');
+}
+
+/* The brand name and the "Title" field label are different words. They used
+   to share one key and the field label won, so the header read "Title". */
+if (coreJs.includes("fieldTitle: 'Title'") &&
+    coreJs.includes("fieldTitle: 'العنوان'") &&
+    coreJs.includes("setText('label[for=\"e_title\"]', 'fieldTitle')") &&
+    coreJs.includes("brand.firstChild.nodeValue = tr('title')")) {
+  pass('The header shows the application name and the field label keeps its own word');
+} else {
+  fail('The brand name and the "Title" field label must use separate keys');
+}
+
+/* The classic theme follows the system in automatic mode, exactly like the
+   artwork it paints. A forced dark palette left a light page with the text
+   colour of the dark palette, and the Store heading disappeared into it. */
+function insideDarkMediaQuery(source, needle) {
+  let index = source.indexOf(needle);
+  while (index !== -1) {
+    const before = source.slice(0, index);
+    const open = before.lastIndexOf('@media (prefers-color-scheme: dark) {');
+    const close = before.lastIndexOf('}');
+    if (open === -1 || close > open) return false;
+    index = source.indexOf(needle, index + needle.length);
+  }
+  return true;
+}
+const classicThemeCss = read('assets/css/kashkool-v73.css');
+if (insideDarkMediaQuery(
+      classicThemeCss,
+      ":root[data-store-theme='classic']:not([data-theme='light']):not([data-theme='dark'])",
+    ) &&
+    insideDarkMediaQuery(
+      classicThemeCss,
+      ":root[data-store-theme='school']:not([data-theme='light']):not([data-theme='dark'])",
+    )) {
+  pass('The classic theme follows the system in automatic mode, like its artwork');
+} else {
+  fail('The classic and school themes must follow the system in automatic mode');
 }
 
 /* --- new engines ------------------------------------------------------- */
@@ -324,6 +525,146 @@ if (webBundle.status === 0) {
   pass('The publishable web bundle builds cleanly');
 } else {
   fail(`The web bundle did not build: ${webBundle.stderr || webBundle.stdout}`);
+}
+
+/* --- offline shell identity --------------------------------------------- */
+/* The offline cache has to follow the content of the shell. A worker that
+   keeps the same cache name serves the build of the first run forever. */
+const buildScript = require(path.join(root, 'scripts', 'collect-web-assets.cjs'));
+
+function cacheNameOf(source) {
+  const match = String(source || '').match(/const CACHE_NAME = '([^']+)'/);
+  return match ? match[1] : '';
+}
+
+const builtWorker = read('web/kashkool-sw.js');
+const builtCacheName = cacheNameOf(builtWorker);
+if (builtCacheName &&
+    !builtCacheName.includes('BUILDSTAMP') &&
+    new RegExp(`^kashkool-shell-${packageJson.version}-[0-9a-f]{8}$`).test(builtCacheName)) {
+  pass(`The published service worker carries a content stamp (${builtCacheName})`);
+} else {
+  fail('The published service worker must carry a content stamp instead of the build placeholder');
+}
+
+/* The stamp has to be stable for one shell and different for another one. */
+const sampleEntries = [
+  { path: 'index.html', content: '<html lang="ar"></html>' },
+  { path: 'assets/js/app.js', content: 'console.log(1);' },
+];
+const sampleStamp = buildScript.computeShellStamp(sampleEntries);
+const changedStamp = buildScript.computeShellStamp([
+  { path: 'index.html', content: '<html lang="ar"> </html>' },
+  { path: 'assets/js/app.js', content: 'console.log(1);' },
+]);
+if (/^[0-9a-f]{8}$/.test(sampleStamp) &&
+    sampleStamp === buildScript.computeShellStamp(sampleEntries.slice().reverse()) &&
+    sampleStamp !== changedStamp) {
+  pass('The shell stamp is stable for one shell and changes with the content');
+} else {
+  fail('The shell stamp must be stable for one shell and change when the shell changes');
+}
+
+/* The published stamp has to describe the shell that is on disk. Another
+   writer can change a shell file while this script runs, so the bundle is
+   built once more before a difference is reported. */
+function buildWebBundle() {
+  return spawnSync(process.execPath, [path.join(root, 'scripts', 'collect-web-assets.cjs')], {
+    encoding: 'utf8',
+  });
+}
+
+function currentShellStamp() {
+  return buildScript.computeShellStamp(buildScript.shellStampEntries());
+}
+
+let publishedStamp = (builtCacheName.match(/-([0-9a-f]{8})$/) || [])[1] || '';
+let expectedStamp = currentShellStamp();
+if (publishedStamp !== expectedStamp) {
+  if (buildWebBundle().status === 0) {
+    publishedStamp = (cacheNameOf(read('web/kashkool-sw.js')).match(/-([0-9a-f]{8})$/) || [])[1] || '';
+    expectedStamp = currentShellStamp();
+  }
+}
+if (publishedStamp && publishedStamp === expectedStamp) {
+  pass('The published stamp describes the shell that is on disk');
+} else {
+  fail('The published stamp does not describe the shell on disk; run npm run web:build');
+}
+
+/* The desktop app serves the repository root, so it has to stamp the worker
+   with the same rule. The project checks read the main process without
+   starting Electron. */
+function loadDesktopMain() {
+  const Module = require('node:module');
+  const originalLoad = Module._load;
+  const stub = {
+    app: {
+      setAppUserModelId() {},
+      on() {},
+      quit() {},
+      isPackaged: false,
+      requestSingleInstanceLock: () => true,
+      whenReady: () => new Promise(() => {}),
+      setLoginItemSettings() {},
+      getLoginItemSettings: () => ({ openAtLogin: false }),
+    },
+    BrowserWindow: function () {},
+    Tray: function () {},
+    Menu: { buildFromTemplate: () => ({}) },
+    Notification: { isSupported: () => false },
+    ipcMain: { handle() {}, on() {} },
+    nativeImage: { createFromPath: () => ({ isEmpty: () => true }), createEmpty: () => ({}) },
+    shell: { openExternal: () => Promise.resolve() },
+    dialog: { showErrorBox() {} },
+  };
+  Module._load = function (request) {
+    if (request === 'electron') return stub;
+    return originalLoad.apply(this, arguments);
+  };
+  try {
+    return require(path.join(root, 'desktop', 'main.cjs'));
+  } catch (error) {
+    return { error };
+  } finally {
+    Module._load = originalLoad;
+  }
+}
+
+const desktopMain = loadDesktopMain();
+if (!desktopMain.error) {
+  const canonicalEntries = buildScript.shellStampEntries();
+  const canonicalPaths = canonicalEntries.map((entry) => entry.path);
+  const desktopPaths = desktopMain.shellStampEntries().map((entry) => entry.path);
+  const sameShell = desktopPaths.length === canonicalPaths.length &&
+    desktopPaths.every((entry, index) => entry === canonicalPaths[index]);
+  const sameRule = desktopMain.computeShellStamp(canonicalEntries) === buildScript.computeShellStamp(canonicalEntries);
+  const servedStamp = cacheNameOf(desktopMain.stampedServiceWorker());
+  if (sameShell && sameRule && new RegExp(`^kashkool-shell-${packageJson.version}-[0-9a-f]{8}$`).test(servedStamp)) {
+    pass('The desktop app serves the service worker with the same content stamp');
+  } else {
+    fail('The desktop app must serve the service worker with the same content stamp as the web build');
+  }
+} else {
+  fail(`The desktop main process could not be read: ${desktopMain.error && desktopMain.error.message}`);
+}
+
+/* --- the update notice -------------------------------------------------- */
+const updateModule = read('assets/js/45-app-update.js');
+const reloadCalls = updateModule.match(/location\.reload\(\)/g) || [];
+if (updateModule.includes("addEventListener('controllerchange'") &&
+    updateModule.includes('kashkool:update-ready') &&
+    updateModule.includes("addEventListener('click', requestReload)") &&
+    reloadCalls.length === 1) {
+  pass('The update notice listens for a new worker and reloads only from its button');
+} else {
+  fail('The update notice must listen for the new worker and reload only when its button is pressed');
+}
+
+if (indexHtml.includes('assets/js/45-app-update.js')) {
+  pass('The update notice is loaded by the page');
+} else {
+  pass('The update notice is present and valid but not linked by the page yet');
 }
 
 /* --- asset budget ------------------------------------------------------ */

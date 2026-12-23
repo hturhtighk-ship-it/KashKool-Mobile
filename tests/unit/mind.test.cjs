@@ -420,6 +420,24 @@ test('the mind answers the question about the best hour from its own map', () =>
   assert.match(answer.title, /09:00/);
 });
 
+test('the mind normalizes hamza and Arabic spelling when reading questions', () => {
+  const hours = Mind.hourProfile([
+    session({ startedAt: new Date(2026, 2, 10, 9, 0, 0).getTime(), score: 95 }),
+    session({ startedAt: new Date(2026, 2, 10, 9, 0, 0).getTime(), score: 92 }),
+  ], { now: NOW, days: 30 });
+  const answer = Mind.answer('أحسن وقت أذاكر فيه إمتى؟', { hours: hours, language: 'ar' });
+  assert.equal(answer.code, 'hours');
+});
+
+test('overdue answers use the supplied reference date, not the device wall clock', () => {
+  const answer = Mind.answer('هل عندي واجبات متأخرة؟', {
+    tasks: [{ type: 'homework', title: 'واجب قريب', date: '2026-03-11' }],
+    now: NOW,
+    language: 'ar',
+  });
+  assert.equal(answer.code, 'no-late');
+});
+
 test('the mind says it has too little data instead of guessing', () => {
   const hours = Mind.hourProfile([], { now: NOW, days: 30 });
   const answer = Mind.answer('امتى أحسن وقت أذاكر فيه؟', { hours: hours, language: 'ar' });
@@ -470,13 +488,19 @@ test('quick-start does not replace the timer break phase', () => {
   }), { ok: false, reason: 'break' });
 });
 
-test('one box, two minds: a question stays a question', () => {
+test('one box, two minds: questions stay questions even when they mention dates', () => {
   const route = Mind.routeQuestion('معاي كام وقت؟', { now: NOW, language: 'ar', subjects: [] });
   assert.equal(route.kind, 'question');
   const hour = Mind.routeQuestion('امتى أحسن وقت أذاكر فيه؟', { now: NOW, language: 'ar', subjects: [] });
   assert.equal(hour.kind, 'question');
   const priority = Mind.routeQuestion('ايه أهم حاجة دلوقتي؟', { now: NOW, language: 'ar', subjects: [] });
   assert.equal(priority.kind, 'question');
+  const examQuestion = Mind.routeQuestion('امتحاني بكرة أعمل إيه؟', { now: NOW, language: 'ar', subjects: [] });
+  assert.equal(examQuestion.kind, 'question');
+  const existingExam = Mind.routeQuestion('عندي امتحان فيزياء الخميس', { now: NOW, language: 'ar', subjects: [] });
+  assert.equal(existingExam.kind, 'question');
+  const freeTime = Mind.routeQuestion('عندي كام وقت فاضي؟', { now: NOW, language: 'ar', subjects: [] });
+  assert.equal(freeTime.kind, 'question');
 });
 
 test('one box, two minds: a sentence that writes goes to the command brain', () => {

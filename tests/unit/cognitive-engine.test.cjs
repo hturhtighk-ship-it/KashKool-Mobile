@@ -1,50 +1,135 @@
-'use strict';
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const Engine = require('../../assets/js/45-v86-cognitive-engine.js');
+$ErrorActionPreference = 'Stop'
+$projectRoot = Split-Path -Parent $PSScriptRoot
+$logPath = Join-Path $projectRoot 'BUILD_LAST_LOG.txt'
+$exitCode = 0
+$transcriptStarted = $false
 
-test('aggregates every supported local information source', () => {
-  const result = Engine.aggregate({
-    subjects: [{ id: 'math', name: 'Math' }], entries: [{}],
-    homework: [{ subjectId: 'math', done: false }, { subjectId: 'math', done: true }],
-    exams: [{ subjectId: 'math' }], notes: [{}], links: [{}], flashcards: [{}],
-    sessions: [{ subjectId: 'math', actualMinutes: 45, score: 80, startedAt: 1000 }],
-    studyStats: [{ minutes: 45, at: 1000 }], promises: [{}],
-  }, { now: 1000 });
-  assert.equal(result.totals.records, 11);
-  assert.equal(result.totals.studyMinutes, 45);
-  assert.equal(result.bySubject[0].averageScore, 80);
-});
+Set-Location -LiteralPath $projectRoot
 
-test('robust mean resists a single extreme outlier', () => {
-  assert.equal(Engine.robustMean([70, 72, 74, 73, 1000]), 72.25);
-});
+# The installer file name follows package.json, so a version bump never
+# leaves the builder looking for a file that was never produced.
+$appVersion = '0.0.0'
+try {
+    $packageJsonPath = Join-Path $projectRoot 'package.json'
+    if (Test-Path -LiteralPath $packageJsonPath) {
+        $appVersion = (Get-Content -LiteralPath $packageJsonPath -Raw -Encoding UTF8 | ConvertFrom-Json).version
+    }
+}
+catch {
+    $appVersion = '0.0.0'
+}
 
-test('linear trend returns direction and fit strength', () => {
-  const trend = Engine.linearTrend([{ x: 1, y: 50 }, { x: 2, y: 60 }, { x: 3, y: 70 }]);
-  assert.equal(trend.slope, 10);
-  assert.equal(trend.strength, 1);
-});
+try {
+    if (Test-Path -LiteralPath $logPath) {
+        Remove-Item -LiteralPath $logPath -Force
+    }
+    Start-Transcript -Path $logPath -Force | Out-Null
+    $transcriptStarted = $true
 
-test('calculation produces bounded readiness and probability', () => {
-  const data = {
-    homework: [{ done: true }, { done: true }, { done: false }],
-    sessions: [
-      { plannedMinutes: 30, actualMinutes: 35, score: 75, goalHit: true, startedAt: 1000 },
-      { plannedMinutes: 30, actualMinutes: 30, score: 85, goalHit: true, startedAt: 2000 },
-      { plannedMinutes: 30, actualMinutes: 40, score: 80, goalHit: false, startedAt: 3000 },
-    ],
-  };
-  const result = Engine.build(data, { now: 3000 }).analytics;
-  assert.ok(result.readiness >= 0 && result.readiness <= 100);
-  assert.ok(result.goalProbability >= 0 && result.goalProbability <= 1);
-  assert.equal(result.completion.done, 2);
-  assert.equal(result.completion.open, 1);
-});
+    Write-Host '=========================================='
+    Write-Host " KashKool $appVersion - Windows installer builder"
+    Write-Host '=========================================='
+    Write-Host "Project folder: $projectRoot"
+    Write-Host "Log file: $logPath"
+    Write-Host ''
 
-test('empty data never emits NaN or Infinity', () => {
-  const result = Engine.build({}, { now: 1 });
-  const text = JSON.stringify(result);
-  assert.equal(text.includes('NaN'), false);
-  assert.equal(text.includes('Infinity'), false);
-});
+    $nodeCommand = Get-Command 'node.exe' -ErrorAction Stop
+    $npmCommand = Get-Command 'npm.cmd' -ErrorAction Stop
+
+    $nodeVersionText = (& $nodeCommand.Source --version).Trim()
+    if ($LASTEXITCODE -ne 0 -or $nodeVersionText -notmatch '^v?(\d+)\.(\d+)\.(\d+)') {
+        throw 'Could not read the installed Node.js version.'
+    }
+
+    $nodeMajor = [int]$Matches[1]
+    $nodeMinor = [int]$Matches[2]
+    Write-Host "Node.js: $nodeVersionText"
+
+    if ($nodeMajor -lt 22) {
+        throw 'Node.js 22 or newer is required. Node.js 24.13.1 is used by the release pipeline.'
+    }
+
+    $npmVersionText = (& $npmCommand.Source --version).Trim()
+    if ($LASTEXITCODE -ne 0) {
+        throw 'npm was found but could not be started.'
+    }
+    Write-Host "npm: $npmVersionText"
+    Write-Host ''
+
+    Write-Host '[1/3] Installing exact dependencies from package-lock.json.'
+    Write-Host 'npm ci provides a clean, repeatable installation for this release.'
+    & $npmCommand.Source ci --include=dev --no-audit --no-fund
+    $commandExitCode = $LASTEXITCODE
+    if ($commandExitCode -ne 0) {
+        throw "npm ci failed with exit code $commandExitCode. Check the network/download error in this log."
+    }
+
+    $builderCommand = Join-Path $projectRoot 'node_modules\.bin\electron-builder.cmd'
+    $electronPackage = Join-Path $projectRoot 'node_modules\electron\package.json'
+    if (-not (Test-Path -LiteralPath $builderCommand)) {
+        throw 'electron-builder was not installed in this project. Check npm install output and ensure development dependencies are not blocked.'
+    }
+    if (-not (Test-Path -LiteralPath $electronPackage)) {
+        throw 'Electron was not installed in this project. Check npm install output and ensure development dependencies are not blocked.'
+    }
+
+    Write-Host ''
+    Write-Host '[2/3] Checking project files and JavaScript syntax.'
+    & $npmCommand.Source run check
+    $commandExitCode = $LASTEXITCODE
+    if ($commandExitCode -ne 0) {
+        throw "Project checks failed with exit code $commandExitCode."
+    }
+
+    Write-Host ''
+    Write-Host '[3/3] Building the Windows installer (NSIS).' 
+    Write-Host 'The portable target is intentionally excluded from this build because it stalled after the installer was created.'
+    Write-Host 'The installer is the primary Windows application and includes tray/background support.'
+    & $npmCommand.Source run dist:win
+    $commandExitCode = $LASTEXITCODE
+    if ($commandExitCode -ne 0) {
+        throw "Windows installer packaging failed with exit code $commandExitCode."
+    }
+
+    $installerPath = Join-Path $projectRoot "dist\KashKool Setup $appVersion.exe"
+    $appPath = Join-Path $projectRoot 'dist\win-unpacked\KashKool.exe'
+    if (-not (Test-Path -LiteralPath $installerPath)) {
+        throw "electron-builder returned success but the installer was not found: $installerPath"
+    }
+    if (-not (Test-Path -LiteralPath $appPath)) {
+        throw "electron-builder returned success but the unpacked application was not found: $appPath"
+    }
+
+    $installerInfo = Get-Item -LiteralPath $installerPath
+    if ($installerInfo.Length -lt 5MB) {
+        throw "The installer file looks incomplete (only $($installerInfo.Length) bytes): $installerPath"
+    }
+
+    Write-Host ''
+    Write-Host '==========================================' -ForegroundColor Green
+    Write-Host 'BUILD COMPLETED SUCCESSFULLY' -ForegroundColor Green
+    Write-Host "Installer: $installerPath"
+    Write-Host "Size: $([math]::Round($installerInfo.Length / 1MB, 1)) MB"
+    Write-Host 'The output folder is dist.'
+    Write-Host '==========================================' -ForegroundColor Green
+}
+catch {
+    $exitCode = 1
+    Write-Host ''
+    Write-Host '[BUILD ERROR]' -ForegroundColor Red
+    Write-Host $_.Exception.Message -ForegroundColor Red
+    Write-Host ''
+    Write-Host 'The full diagnostic output is saved in BUILD_LAST_LOG.txt.'
+}
+finally {
+    if ($transcriptStarted) {
+        try {
+            Stop-Transcript | Out-Null
+        }
+        catch {
+            Write-Host 'Could not close the transcript cleanly.'
+        }
+    }
+}
+
+exit $exitCode

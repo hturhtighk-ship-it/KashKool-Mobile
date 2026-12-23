@@ -34,6 +34,23 @@ contextBridge.exposeInMainWorld('kashkoolDesktop', Object.freeze({
     return ipcRenderer.invoke('kashkool:schedule-reminder', delay, safeMessage);
   },
 
+  scheduleReminders(reminders) {
+    const safeList = (Array.isArray(reminders) ? reminders : []).slice(0, 500).map(item => ({
+      title: cleanText(item && item.title, 'KashKool', 100),
+      body: cleanText(item && item.body, '', 400),
+      tag: cleanText(item && item.tag, '', 120),
+      at: Number(item && item.at)
+    }));
+    return ipcRenderer.invoke('kashkool:schedule-reminders', safeList);
+  },
+
+  onReminderFired(callback) {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, tag) => callback(cleanText(tag, '', 120));
+    ipcRenderer.on('kashkool:reminder-fired', listener);
+    return () => ipcRenderer.removeListener('kashkool:reminder-fired', listener);
+  },
+
   getStartupEnabled() {
     return ipcRenderer.invoke('kashkool:get-startup');
   },

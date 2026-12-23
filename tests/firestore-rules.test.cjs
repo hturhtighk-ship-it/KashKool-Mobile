@@ -125,6 +125,45 @@ if (!rulesUnitTesting) {
     );
   });
 
+  test('a synced theme key with the legacy hyphen prefix is accepted', async () => {
+    const col = records('user-a');
+    await assertSucceeds(
+      col.doc('kashkool-custom-theme').set(manifest({ key: 'kashkool-custom-theme' })),
+    );
+  });
+
+  test('a record cannot smuggle extra fields into the account collection', async () => {
+    await assertFails(
+      records('user-a').doc('extra').set(manifest({ internalNote: 'unexpected field' })),
+    );
+  });
+
+  test('a normal manifest cannot claim it has chunks', async () => {
+    await assertFails(records('user-a').doc('bad-chunks').set(manifest({ chunkCount: 1 })));
+  });
+
+  test('a valid chunked manifest points to a non-empty versioned chunk set', async () => {
+    await assertSucceeds(
+      records('user-a').doc('large').set(
+        manifest({ value: null, chunked: true, chunkCount: 1, chunkVersion: 'v1' }),
+      ),
+    );
+  });
+
+  test('a tombstone cannot keep old chunk references', async () => {
+    await assertFails(
+      records('user-a').doc('bad-tombstone').set(
+        manifest({ deleted: true, value: null, chunked: true, chunkCount: 1, chunkVersion: 'v1' }),
+      ),
+    );
+  });
+
+  test('a timestamp far in the future is refused', async () => {
+    await assertFails(
+      records('user-a').doc('future').set(manifest({ updatedAt: Date.now() + 60 * 60 * 1000 })),
+    );
+  });
+
   test('a record without a timestamp is refused', async () => {
     const broken = manifest();
     delete broken.updatedAt;
@@ -167,6 +206,35 @@ if (!rulesUnitTesting) {
         chunkVersion: 'v1',
         chunkIndex: 1,
         chunkValue: 'x'.repeat(100001),
+        updatedAt: 1700000000000,
+        deviceId: 'device-a',
+      }),
+    );
+  });
+
+  test('a chunk cannot contain fields outside its storage schema', async () => {
+    await assertFails(
+      records('user-a').doc('kashkool.data.v1.user-a__chunk__v1__2').set({
+        key: 'kashkool.data.v1.user-a',
+        chunkedPart: true,
+        chunkVersion: 'v1',
+        chunkIndex: 2,
+        chunkValue: 'payload',
+        updatedAt: 1700000000000,
+        deviceId: 'device-a',
+        ownerOverride: 'user-b',
+      }),
+    );
+  });
+
+  test('a chunk index must stay inside the allowed range', async () => {
+    await assertFails(
+      records('user-a').doc('kashkool.data.v1.user-a__chunk__v1__2000').set({
+        key: 'kashkool.data.v1.user-a',
+        chunkedPart: true,
+        chunkVersion: 'v1',
+        chunkIndex: 2000,
+        chunkValue: 'payload',
         updatedAt: 1700000000000,
         deviceId: 'device-a',
       }),
